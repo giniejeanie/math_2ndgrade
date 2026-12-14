@@ -41,6 +41,7 @@ canvas{width:100%;max-width:360px;aspect-ratio:36/30}
 .vis:empty{display:none}
 .xray-btn{margin-top:8px;min-height:38px;padding:5px 12px;font-size:14px;border-radius:99px;background:#fff}
 .quiz{gap:8px}
+.quiz .top button,.quiz .top b{white-space:nowrap}
 .quiz .card{padding:12px}
 .quiz .vis{margin:6px 0;padding:8px}
 .quiz .vis svg{max-height:max(150px,28vh)}
@@ -901,7 +902,7 @@ const QuestionEngine = (() => {
           choices: [{ value: 0, label: 'cm' }, { value: 1, label: 'm' }],
           hint: '1m는 두 팔을 양옆으로 활짝 벌린 길이와 비슷해요.',
           explain: `${q.item}는 약 ${q.val}${q.unit}예요. ${q.reason}`,
-          mistakes: mistakes(answer, [[1 - answer, 'estimate-unit', q.reason]])
+          mistakes: mistakes(answer, [[1 - answer, 'estimate-unit', '물건의 크기를 떠올려 보면 알 수 있어요.']])
         };
       }
       const m = rng.int(1, 5), cm = rng.next() < 0.3 ? rng.int(1, 9) : rng.int(10, 99);
@@ -1399,7 +1400,8 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     stars: 10, retryStars: 5, freezePrice: 300, freezeMax: 2, freezeEvery: 7,
     badges: [3, 7, 14, 30], queueMax: 50, eventsMax: 15000, dailyKeepDays: 365,
     backupDays: 14, practiceSize: 5, placementScores: [30, 50, 70],
-    window: 20, minSample: 10,
+    // 유형별 숙달: 최근 첫 시도 8번을 보고, 현재 난이도 5번의 결과로 난이도를 조절
+    keepMarks: 8, trial: 5, upAt: 4, downAt: 2,
     value: { right: [60, 85, 100], wrong: [10, 25, 40] }
   };
 
@@ -1412,7 +1414,7 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     schemaVersion: VERSION, createdAt: today(), placementDone: false,
     scores: Object.fromEntries(AREA_IDS.map(a => [a, 50])),
     base: Object.fromEntries(AREA_IDS.map(a => [a, 50])),
-    history: Object.fromEntries(AREA_IDS.map(a => [a, []])),
+    types: {},   // 유형별 { level, recent: [{ s, lv, w }], trial: [s] }
     stars: 50, gems: 1, freezes: 1,
     plots: Object.fromEntries(GardenZones.map(z => [z.id, Array(12).fill(null)])),
     shed: [], harvest: {}, growthDays: 0,
@@ -1432,6 +1434,49 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
   const catalog = Object.fromEntries(GardenCatalog.map(g => [g.id, g]));
   const has = id => typeof id === 'string' && Object.hasOwn(catalog, id);
 
+  /* ---------- 유형별 숙달 ---------- */
+  const areaOf = t => engine.TYPES[t].area;
+  const typeState = (st, t) => st.types[t] || { level: engine.levelFor(st.base[areaOf(t)]), recent: [], trial: [] };
+
+  // s: 1 = 혼자 맞힘, 0.5 = 힌트를 보고 맞힘, 0 = 첫 시도 틀림
+  function record(st, type, lv, mark) {
+    const x = typeState(st, type);
+    st.types[type] = x;
+    if (mark === 0 && lv > x.level) return;   // 더 어려운 도전 문제를 틀린 것은 세지 않음
+    // 쉬운 문제를 맞혀도 점수가 깎이지 않도록, 점수 계산 난이도(w)를 따로 둠
+    x.recent.push({ s: mark, lv, w: mark ? Math.max(lv, x.level) : Math.min(lv, x.level) });
+    if (x.recent.length > RULES.keepMarks) x.recent.shift();
+    if (lv !== x.level) return;
+    x.trial.push(mark);
+    if (x.trial.length > RULES.trial) x.trial.shift();
+    if (x.trial.length < RULES.trial) return;
+    const sum = x.trial.reduce((a, b) => a + b, 0);
+    const next = sum >= RULES.upAt ? x.level + 1 : sum <= RULES.downAt ? x.level - 1 : x.level;
+    if (next !== x.level && next >= 1 && next <= 3) { x.level = next; x.trial = []; }
+  }
+  function typeScore(st, type) {
+    const { recent } = typeState(st, type), { right, wrong } = RULES.value;
+    const virtual = Math.max(0, RULES.trial - recent.length);   // 기록이 적으면 진단 점수를 섞음
+    const sum = recent.reduce((a, m) => a + wrong[m.w - 1] + m.s * (right[m.w - 1] - wrong[m.w - 1]), 0);
+    return (sum + st.base[areaOf(type)] * virtual) / (recent.length + virtual);
+  }
+  // 레이더 차트에 쓰는 영역 점수 = 유형 점수의 평균
+  const areaScore = (st, area) => {
+    const types = engine.typesOf(area);
+    return Math.round(types.reduce((a, t) => a + typeScore(st, t), 0) / types.length);
+  };
+  function mastery(marks) {
+    const n = marks.length, solo = marks.filter(m => m.s === 1).length, hinted = marks.filter(m => m.s === 0.5).length;
+    const rate = n ? (solo + hinted / 2) / n : null;
+    const base = { n, solo, hinted, rate };
+    if (n < RULES.trial) return { ...base, label: `관찰 중 (${n}번)`, cls: 'obs' };
+    if (rate >= 0.85) return { ...base, label: '안정적 해결', cls: 'ok' };
+    if (rate >= 0.65) return { ...base, label: '익숙해지는 중', cls: '' };
+    return { ...base, label: '연습 중', cls: '' };
+  }
+  const typeReport = t => { const x = typeState(state, t); return { ...mastery(x.recent), level: x.level }; };
+  const areaReport = a => mastery(engine.typesOf(a).flatMap(t => typeState(state, t).recent));
+
   function normalize(raw) {
     const s = fresh(), r = obj(raw);
     s.createdAt = date(r.createdAt) || s.createdAt;
@@ -1439,7 +1484,6 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     for (const a of AREA_IDS) {
       s.scores[a] = num(obj(r.scores)[a], 10, 100, 50);
       s.base[a] = num(obj(r.base)[a], 10, 100, s.scores[a]);
-      s.history[a] = list(obj(r.history)[a]).filter(Number.isFinite).map(v => num(v, 10, 100, 50)).slice(-RULES.window);
     }
     s.stars = num(r.stars, 0, 1e9, 30);
     s.gems = num(r.gems, 0, 1e6, 1);
@@ -1485,6 +1529,23 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
         const id = list(r.garden)[i];
         return has(id) ? { id, at: s.growthDays - (catalog[id].grow || 0) } : null;
       });
+    }
+    // 유형별 기록: 저장돼 있으면 읽고, 예전 저장본이면 학습 로그에서 다시 계산
+    if (r.types) {
+      const markOk = m => m && [0, 0.5, 1].includes(m.s);
+      for (const [t, v] of Object.entries(obj(r.types))) {
+        if (!Object.hasOwn(engine.TYPES, t)) continue;
+        s.types[t] = {
+          level: num(obj(v).level, 1, 3, 2),
+          recent: list(obj(v).recent).filter(markOk).map(m => ({ s: m.s, lv: num(m.lv, 1, 3, 1), w: num(m.w, 1, 3, 1) })).slice(-RULES.keepMarks),
+          trial: list(obj(v).trial).filter(x => [0, 0.5, 1].includes(x)).slice(-RULES.trial)
+        };
+      }
+    } else {
+      for (const e of s.events) {
+        if (e.mode !== 'placement') record(s, e.type, e.lv, e.retry || !e.ok ? 0 : e.hint ? 0.5 : 1);
+      }
+      for (const a of AREA_IDS) if (engine.typesOf(a).some(t => s.types[t])) s.scores[a] = areaScore(s, a);
     }
     for (const mode of ['placement', 'daily', 'practice']) {
       const x = obj(obj(r.sessions)[mode]);
@@ -1625,9 +1686,18 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
 
   const shuffle = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
   const spec = (type, level, review = false) => ({ type, level, seed: engine.newSeed(), review });
-  const fromArea = (area, count, level) => {
+  const specOf = type => spec(type, typeState(state, type).level);
+  const isWeak = t => { const r = typeReport(t); return r.n >= RULES.trial && r.rate < 0.65; };
+  // 점수가 낮은 유형부터, 같으면 기록이 적은 유형부터 돌아가며 뽑음
+  const fromArea = (area, count) => {
+    const types = shuffle(engine.typesOf(area)).sort((a, b) => typeScore(state, a) - typeScore(state, b) || typeReport(a).n - typeReport(b).n);
+    return Array.from({ length: count }, (_, i) => specOf(types[i % types.length]));
+  };
+  // 다른 영역에서 한 문제: 약한 유형이 있으면 그것, 없으면 기록이 가장 적은 유형
+  const oneFrom = area => {
     const types = shuffle(engine.typesOf(area));
-    return Array.from({ length: count }, (_, i) => spec(types[i % types.length], level));
+    const weakType = types.filter(isWeak).sort((a, b) => typeReport(a).rate - typeReport(b).rate)[0];
+    return specOf(weakType || types.sort((a, b) => typeReport(a).n - typeReport(b).n)[0]);
   };
   const weakest = () => shuffle(AREA_IDS).sort((a, b) => state.scores[a] - state.scores[b])[0];
 
@@ -1636,14 +1706,14 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
       return shuffle(AREA_IDS).flatMap(a => (a === 'solve' ? [shuffle(engine.typesOf(a).filter(t => t !== 'story'))[0], 'story']
         : shuffle(engine.typesOf(a)).slice(0, 2)).map((t, i) => spec(t, i + 1)));
     }
-    if (mode === 'practice') return fromArea(area, RULES.practiceSize, engine.levelFor(state.scores[area]));
+    if (mode === 'practice') return shuffle(fromArea(area, RULES.practiceSize));
     const weak = weakest();
     const main = [
-      ...fromArea(weak, 5, engine.levelFor(state.scores[weak])),
-      ...AREA_IDS.filter(a => a !== weak).flatMap(a => fromArea(a, 1, engine.levelFor(state.scores[a])))
+      ...fromArea(weak, 5),
+      ...AREA_IDS.filter(a => a !== weak).map(oneFrom)
     ];
     if (!main.some(q => q.type === 'story')) {
-      main[main.findIndex(q => engine.TYPES[q.type].area === 'solve')] = spec('story', engine.levelFor(state.scores.solve));
+      main[main.findIndex(q => engine.TYPES[q.type].area === 'solve')] = specOf('story');
     }
     const extra = state.reviewQueue.slice(0, 2).map(q => spec(q.type, q.level, true));
     const challenge = shuffle(Object.keys(engine.TYPES));
@@ -1673,16 +1743,6 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     return { question: engine.generate(it.type, it.level, it.seed), number: s.index + 1, total: s.items.length, review: it.review, retry: s.tries === 1 };
   }
 
-  function score(area, level, correct) {
-    const prev = state.scores[area], v = RULES.value[correct ? 'right' : 'wrong'][level - 1];
-    const h = state.history[area];
-    h.push(correct ? Math.max(v, prev) : Math.min(v, prev));
-    if (h.length > RULES.window) h.shift();
-    const virtual = Math.max(0, RULES.minSample - h.length);
-    const mean = Math.round((h.reduce((s, x) => s + x, 0) + state.base[area] * virtual) / (h.length + virtual));
-    state.scores[area] = correct ? Math.max(prev, mean) : Math.min(prev, mean);
-  }
-
   const queueKey = q => q.type + ':' + q.level;
   function updateQueue(it, correct) {
     const others = state.reviewQueue.filter(q => queueKey(q) !== queueKey(it));
@@ -1697,9 +1757,13 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     const check = engine.diagnose(q, input), first = s.tries === 0;
 
     if (first) {
-      if (mode !== 'placement') score(q.area, q.level, check.correct);
+      if (mode !== 'placement') {
+        record(state, q.type, q.level, check.correct ? (s.hintUsed ? 0.5 : 1) : 0);
+        state.scores[q.area] = areaScore(state, q.area);
+      }
       updateQueue(it, check.correct);
-      if (!check.correct && mode !== 'placement') {
+      const twoChoices = q.answerType === 'choice' && q.choices.length < 3;
+      if (!check.correct && mode !== 'placement' && !twoChoices) {
         s.tries = 1; save();
         return { correct: false, retry: true, message: check.message, hint: q.hint };
       }
@@ -1737,8 +1801,8 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     if (s.mode === 'placement') {
       for (const a of AREA_IDS) {
         state.scores[a] = state.base[a] = RULES.placementScores[byArea[a]?.correct ?? 0];
-        state.history[a] = [];
       }
+      state.types = {};
       state.placementDone = true;
     }
     if (s.mode === 'daily') {
@@ -1763,7 +1827,7 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
 
   function exportData() {
     state.lastBackupAt = today(); save();
-    return JSON.stringify({ app: APP, appName: '수학정원 G2', appVersion: '2.2', exportedAt: new Date().toISOString(), ...state });
+    return JSON.stringify({ app: APP, appName: '수학정원 G2', appVersion: '2.3', exportedAt: new Date().toISOString(), ...state });
   }
   // 백업 파일에 꼭 있어야 하는 항목. 하나라도 없으면 지금 기록을 그대로 둡니다.
   function missingFields(raw) {
@@ -1817,7 +1881,7 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
   return {
     RULES, opened, settle, start, current, answer, markHint, buyFreeze,
     unlocked, look, buyItem, moveItem, shelve, unshelve, harvestItem,
-    exportData, importData, canUndoImport, undoImport, reset, needsBackup,
+    typeReport, areaReport, exportData, importData, canUndoImport, undoImport, reset, needsBackup,
     get state() { return state; },
     get persistent() { return persistent; },
     missionDoneToday: () => state.lastMissionDate === today(),
@@ -1928,7 +1992,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
     .replace(/(<[^>]+>)|(\d+)/g, (m, tag, num) => tag || `<b class="hl">${num}</b>`)
     .replace(/(모두|차이|더 많이|남은|거꾸로|짝수|홀수|일주일 뒤)/g, '<span class="rel">$1</span>');
 
-  const level = id => E.levelFor(store.state.scores[id]);
   const lowest = () => IDS.reduce((a, b) => (store.state.scores[b] < store.state.scores[a] ? b : a));
   const topControls = () => `
     <button class="icon-btn" data-act="font" aria-label="글자 크기 바꾸기">${largeText ? '가' : '가+'}</button>
@@ -2114,7 +2177,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
         <button class="icon-btn" data-act="home" aria-label="홈으로">🏠</button>
         <b>${c.number} / ${c.total}</b>
         <div class="top-group">
-          ${topControls()}
           <button data-act="memo" aria-pressed="${memo.open}">✏️ 메모</button>
           <button data-act="hint" ${locked || mode === 'placement' ? 'disabled' : ''}>💡 힌트</button>
         </div>
@@ -2247,14 +2309,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
   }
 
   /* ---------- 5. 관찰 기반 숙달도 & 부모 리포트 ---------- */
-  function getMasteryLabel(areaId) {
-    const rows = store.state.events.filter(e => e.mode !== 'placement' && E.TYPES[e.type]?.area === areaId);
-    if (rows.length < 4) return { label: `관찰 중 (${rows.length}문제)`, cls: 'obs' };
-    const rate = rows.slice(-15).filter(r => r.ok && !r.retry).length / Math.min(rows.length, 15);
-    if (rate >= 0.85) return { label: '안정적 해결', cls: 'ok' };
-    if (rate >= 0.65) return { label: '익숙해지는 중', cls: '' };
-    return { label: '연습 중', cls: '' };
-  }
+  const getMasteryLabel = areaId => store.areaReport(areaId);
 
   function parentView() {
     const s = store.state;
@@ -2272,15 +2327,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
     const info = id => {
       const rows = periodEvents.filter(r => E.TYPES[r.type]?.area === id);
       const m = getMasteryLabel(id);
-      const weakType = E.typesOf(id).map(t => ({ t, rows: rows.filter(r => r.type === t) }))
-        .filter(x => x.rows.length >= 2 && rate(x.rows) < 80).sort((a, b) => rate(a.rows) - rate(b.rows))[0];
+      const types = E.typesOf(id).map(t => ({ t, r: store.typeReport(t) }));
+      const weakType = types.filter(x => x.r.n >= store.RULES.trial && x.r.rate < 0.65).sort((a, b) => a.r.rate - b.r.rate)[0];
       return `<div class="card left stack">
         <div class="top">
-          <h3>${ICON[id]} ${A[id]} (난이도 ${level(id)})</h3>
+          <h3>${ICON[id]} ${A[id]}</h3>
           <span class="badge-pill ${m.cls}">${m.label}</span>
         </div>
-        <p>${rows.length ? `최근 ${reportDays}일간 ${rows.length}문제 풀이 · 첫 시도 정답률 <b>${rate(rows)}%</b>` : `최근 ${reportDays}일간 풀이 기록이 아직 적어요 (관찰 중).`}
-        ${weakType ? `<br>📌 <b>집중 연습 필요 유형:</b> ${E.TYPES[weakType.t].name} (첫 시도 ${rate(weakType.rows)}%)` : ''}</p>
+        <p>${rows.length ? `최근 ${reportDays}일간 ${rows.length}문제 풀이 · 첫 시도 정답률 <b>${rate(rows)}%</b>` : `최근 ${reportDays}일간 풀이 기록이 없어요.`}
+        ${weakType ? `<br>📌 <b>더 연습하면 좋은 유형:</b> ${E.TYPES[weakType.t].name}` : ''}</p>
+        <table class="sheet">${types.map(({ t, r }) => `<tr><th class="left">${E.TYPES[t].name}<br><span class="muted">난이도 ${r.level}</span></th>
+          <td class="left"><span class="badge-pill ${r.cls}">${r.label}</span><br><span class="muted">${r.n ? `최근 ${r.n}번 중 ${r.solo}번 혼자${r.hinted ? `, ${r.hinted}번 힌트 보고` : ''} 풀었어요` : '아직 풀지 않았어요'}</span></td></tr>`).join('')}</table>
         <p class="muted">🏠 <b>가정 지도 팁:</b> ${TIPS[id]}</p>
       </div>`;
     };
@@ -2346,7 +2403,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
       try { localStorage.setItem('mathquest-g2-large', largeText ? '1' : '0'); } catch {}
       render();
     },
-    xray() { Sound.click(); xray = !xray; render(); },
+    xray() { Sound.click(); xray = !xray; if (xray) store.markHint(mode); render(); },   // 속 보기도 힌트로 셈
     hint() { Sound.click(); hint = true; store.markHint(mode); render(); },
     memo() { Sound.click(); memo.toggle(); render(); },
     again() { Sound.click(); feedback = null; input = ''; hint = true; store.markHint(mode); render(); },
