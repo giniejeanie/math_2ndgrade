@@ -1,0 +1,2065 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f6fed">
+<title>매쓰탐험대 G2</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--fs-base:16px;--fs-prompt:19px;--fs-h1:22px;--fs-h2:19px}
+body.large-text{--fs-base:19px;--fs-prompt:23px;--fs-h1:25px;--fs-h2:22px}
+body{margin:0;padding:12px 12px 36px;background:#eef4ff;color:#1f2a44;font-family:system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:var(--fs-base);word-break:keep-all;line-height:1.5}
+main{max-width:560px;margin:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:var(--fs-h1)}h2{font-size:var(--fs-h2)}h3{font-size:calc(var(--fs-base) + 1px)}
+button{font:inherit;font-weight:700;color:inherit;background:#fff;border:2px solid #c5d3f3;border-radius:14px;padding:10px 14px;min-height:48px;cursor:pointer;touch-action:manipulation;transition:transform .08s}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #f2a93b;outline-offset:2px}
+.primary{background:#2f6fed;border-color:#2f6fed;color:#fff;width:100%;min-height:60px;font-size:calc(var(--fs-base) + 4px);box-shadow:0 4px 12px #2f6fed33}
+.stack{display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 12px #2f6fed1f;text-align:center}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.top-group{display:flex;align-items:center;gap:6px}
+.icon-btn{min-width:46px;padding:8px 10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:#fff;border-radius:16px;padding:9px 2px;text-align:center;box-shadow:0 2px 8px #2f6fed1a}
+.stat b{display:block;font-size:19px}
+.stat small{color:#5b6782;font-size:12px}
+.notice{background:#fff6d6;border-radius:14px;padding:12px;text-align:center}
+canvas{width:100%;max-width:360px;aspect-ratio:36/30}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.area{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px}
+.area i{font-style:normal;font-size:28px}
+.area small{font-weight:400;color:#5b6782;font-size:13px}
+.progress{height:14px;background:#d8e3fb;border-radius:99px;overflow:hidden}
+.progress div{height:100%;background:#4cb782;transition:width .3s}
+.tag{display:inline-block;background:#e8efff;border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+.vis{background:#f7faff;border-radius:14px;padding:12px;margin:10px 0;overflow-x:auto}
+.vis:empty{display:none}
+.xray-btn{margin-top:8px;min-height:38px;padding:5px 12px;font-size:14px;border-radius:99px;background:#fff}
+.quiz{gap:8px}
+.quiz .card{padding:12px}
+.quiz .vis{margin:6px 0;padding:8px}
+.quiz .vis svg{max-height:max(150px,28vh)}
+.quiz .prompt{font-size:var(--fs-prompt);line-height:1.6;margin-top:6px}
+.quiz .screen{min-height:48px;margin-bottom:6px}
+.prompt{font-size:var(--fs-prompt);font-weight:700;line-height:1.65;margin-top:8px}
+.target-box{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:10px;background:#eef5ff;border:1.5px solid #bfd4ff;color:#1d55c9;font-size:calc(var(--fs-base) - 1px);font-weight:700}
+.hl{color:#1d55c9;background:#e4edff;border-radius:6px;padding:0 4px}
+.rel{text-decoration:underline;text-decoration-color:#f2a93b;text-decoration-thickness:3px;text-underline-offset:3px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices button{min-height:68px;font-size:21px}
+.screen{background:#fff;border:3px solid #2f6fed;border-radius:14px;min-height:56px;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px}
+.screen small{font-size:18px;color:#5b6782}
+.pad{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.pad button{grid-column:span 2;min-height:54px;font-size:26px;padding:4px}
+.pad .del,.pad .ok{grid-column:span 5}
+.pad .del{display:flex;align-items:center;justify-content:center;gap:6px;font-size:18px}
+.pad .ok{font-size:20px;background:#2f6fed;border-color:#2f6fed;color:#fff}
+[aria-pressed=true]{background:#fff0b8;border-color:#f2a93b}
+
+/* 메모판 */
+.memo{position:fixed;left:0;right:0;bottom:0;height:42vh;background:#fff;border-top:3px solid #f2a93b;border-radius:20px 20px 0 0;box-shadow:0 -6px 20px #1f2a4426;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.memo[hidden]{display:none}
+.memo-bar{display:flex;align-items:center;gap:6px}
+.memo-bar b{margin-right:auto}
+.memo-bar button{min-height:40px;padding:4px 10px;font-size:14px;display:flex;align-items:center;gap:4px}
+.memo canvas{flex:1;width:100%;max-width:none;min-height:0;aspect-ratio:auto;touch-action:none;cursor:crosshair;border:2px dashed #c5d3f3;border-radius:12px;background:#fffdf5 repeating-linear-gradient(#fffdf5 0 31px,#e4ebfb 31px 32px)}
+body.memo-open{padding-bottom:calc(42vh + 16px)}
+@media (min-width:760px){
+  .memo{left:auto;top:12px;bottom:12px;right:12px;width:300px;height:auto;border:3px solid #f2a93b;border-radius:20px}
+  body.memo-open{padding-bottom:32px;padding-right:324px}
+}
+
+/* 피드백 & 폭죽/파티클 이펙트 */
+.feedback{border-radius:20px;padding:16px;text-align:center;background:#fff6d6}
+.feedback.good{background:#def5e8}
+.feedback .big{font-size:42px;animation:pop .5s ease-out}
+.feedback .primary{margin-top:12px}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.confetti{position:fixed;top:-24px;pointer-events:none;font-size:24px;z-index:20;animation:fall 1.7s ease-in forwards}
+.burst{position:fixed;pointer-events:none;font-size:24px;z-index:25;animation:burstOut .85s cubic-bezier(.16,.84,.44,1) forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+@keyframes burstOut{0%{opacity:1;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.35) rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){.confetti,.burst{display:none}.feedback .big{animation:none}}
+
+/* 정원 시스템 */
+.garden-board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:linear-gradient(180deg,#d8f5d0 0%,#b8ebac 100%);border:3px solid #74c665;border-radius:20px;padding:12px;margin:10px 0}
+.garden-plot{aspect-ratio:1/1;background:#ffffff99;border:2px dashed #74c665;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;min-height:64px;padding:0}
+.garden-plot.filled{background:#ffffffd9;border-style:solid;border-color:#5bb34c}
+.garden-plot.bounce{animation:bouncePlot .45s ease}
+@keyframes bouncePlot{0%,100%{transform:scale(1)}40%{transform:scale(1.25) rotate(-6deg)}70%{transform:scale(1.15) rotate(6deg)}}
+.shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shop-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:14px}
+.shop-item span{font-size:28px}
+.shop-item.selected{background:#fff0b8;border-color:#f2a93b;box-shadow:0 0 0 2px #f2a93b}
+
+/* 리포트 & 표 */
+.sheet{width:100%;border-collapse:collapse}
+.sheet th,.sheet td{border-bottom:1px solid #d8e3fb;padding:8px 4px;font-size:14px}
+.left{text-align:left}
+.muted{color:#5b6782;font-size:14px}
+.badge-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:#e8efff;color:#1d55c9}
+.badge-pill.ok{background:#def5e8;color:#1d8a55}
+.badge-pill.obs{background:#f1f5f9;color:#5b6782}
+.up{color:#1d8a55;font-weight:700}.down{color:#c2451f;font-weight:700}
+.danger{color:#c2451f;border-color:#f0b9a8}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{min-height:40px;padding:6px;font-size:14px}
+.tabs button.active{background:#2f6fed;border-color:#2f6fed;color:#fff}
+</style>
+</head>
+<body>
+<main id="app"><noscript>이 앱은 자바스크립트가 필요해요.</noscript></main>
+<aside class="memo" id="memo" hidden></aside>
+<script>
+/* ============================================================================
+ * 1. Sound: Web Audio API 기반 경쾌한 시청각 효과음 엔진 (딩동댕 & 팡파르)
+ * ============================================================================ */
+const Sound = (() => {
+  'use strict';
+  const KEY = 'mathquest-g2-mute';
+  let ctx = null;
+  let muted = false;
+  try { muted = localStorage.getItem(KEY) === '1'; } catch {}
+
+  function ensure() {
+    if (muted) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!ctx) ctx = new AC();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function tone(freq, start, dur, type = 'sine', gainVal = 0.14) {
+    const c = ensure();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, c.currentTime + start);
+    g.gain.setValueAtTime(0.0001, c.currentTime + start);
+    g.gain.exponentialRampToValueAtTime(gainVal, c.currentTime + start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(c.currentTime + start);
+    osc.stop(c.currentTime + start + dur + 0.02);
+  }
+
+  return {
+    get muted() { return muted; },
+    toggle() {
+      muted = !muted;
+      try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch {}
+      if (!muted) this.click();
+      return muted;
+    },
+    click() { tone(660, 0, 0.05, 'sine', 0.07); },
+    // 경쾌한 딩-동-댕! 4화음 실로폰 아르페지오
+    dingDongDaeng() {
+      tone(523.25, 0.00, 0.15, 'triangle', 0.18); // 도
+      tone(659.25, 0.09, 0.15, 'triangle', 0.18); // 미
+      tone(783.99, 0.18, 0.18, 'triangle', 0.18); // 솔
+      tone(1046.5, 0.28, 0.34, 'sine', 0.22);     // 높은 도!
+    },
+    retry() {
+      tone(392.00, 0, 0.16, 'sine', 0.14);
+      tone(329.63, 0.13, 0.22, 'sine', 0.14);
+    },
+    wrong() {
+      tone(329.63, 0, 0.16, 'triangle', 0.13);
+      tone(293.66, 0.14, 0.24, 'triangle', 0.13);
+    },
+    fanfare() {
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => {
+        tone(f, i * 0.11, i === 5 ? 0.42 : 0.14, 'triangle', 0.19);
+      });
+    },
+    pop() {
+      tone(587.33, 0, 0.08, 'sine', 0.12);
+      tone(880.00, 0.06, 0.12, 'sine', 0.14);
+    }
+  };
+})();
+
+/* ============================================================================
+ * 2. QuestionEngine: 13종 문항 자동 생성 + 문항 자가 검증(validate) + 구하는 것 안내
+ * ============================================================================ */
+const QuestionEngine = (() => {
+  'use strict';
+
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    const next = () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const int = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1));
+    const pick = arr => arr[int(0, arr.length - 1)];
+    const shuffle = arr => {
+      const c = arr.slice();
+      for (let i = c.length - 1; i > 0; i--) { const j = int(0, i); [c[i], c[j]] = [c[j], c[i]]; }
+      return c;
+    };
+    return { next, int, pick, shuffle };
+  }
+
+  const batchim = n => [0, 1, 3, 6, 7, 8].includes(Math.abs(n) % 10);
+  function josa(word, withB, without) {
+    const s = String(word), c = s.charCodeAt(s.length - 1);
+    const has = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : batchim(parseInt(s.slice(-1), 10));
+    return s + (has ? withB : without);
+  }
+  const eun = n => josa(n, '은', '는');
+  const yeyo = n => josa(n, '이에요', '예요');
+
+  function mistakes(answer, list) {
+    const map = {};
+    for (const [value, tag, message] of list) {
+      if (value === answer || value < 0 || !Number.isInteger(value) || map[value]) continue;
+      map[value] = { tag, message };
+    }
+    return map;
+  }
+
+  function choices4(rng, answer, wrong, filler, label = String) {
+    const set = [answer];
+    for (const v of [...wrong, ...filler]) {
+      if (set.length === 4) break;
+      if (v >= 0 && !set.includes(v)) set.push(v);
+    }
+    for (let d = 1; set.length < 4; d++) if (!set.includes(answer + d)) set.push(answer + d);
+    return rng.shuffle(set).map(v => ({ value: v, label: label(v) }));
+  }
+
+  const keypad = (answer, unit = '') => ({ answerType: 'keypad', answer, unit });
+
+  /* ---------- 1. 수와 연산 ---------- */
+  function placeValue(rng, level) {
+    if (level === 1) {
+      const h = rng.int(1, 9), t = rng.int(1, 9), o = rng.int(1, 9);
+      const answer = h * 100 + t * 10 + o;
+      return {
+        prompt: '수 모형이 나타내는 수는 얼마일까요?',
+        target: '모형이 나타내는 세 자리 수',
+        visual: { kind: 'blocks', thousands: 0, hundreds: h, tens: t, ones: o },
+        ...keypad(answer),
+        hint: '큰 판은 100, 긴 막대는 10, 작은 조각은 1이에요.',
+        explain: `100이 ${h}개, 10이 ${t}개, 1이 ${o}개이므로 ${yeyo(answer)}.`,
+        mistakes: mistakes(answer, [
+          [h + t + o, 'count-pieces', '조각의 개수만 세었어요. 조각마다 나타내는 크기가 달라요.'],
+          [o * 100 + t * 10 + h, 'reverse-order', '자리 순서가 바뀌었어요. 큰 판부터 백의 자리에 써요.']
+        ])
+      };
+    }
+    if (level === 2) {
+      const digits = rng.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+      const n = Number(digits.join(''));
+      const pos = rng.int(0, 2);
+      const d = digits[pos], place = 10 ** (3 - pos), answer = d * place;
+      const msg = '숫자와 그 숫자가 나타내는 값은 달라요. 어느 자리에 있는지 확인해요.';
+      return {
+        prompt: `${n}에서 숫자 ${eun(d)} 얼마를 나타낼까요?`,
+        target: `숫자 ${d}의 자릿값`,
+        visual: { kind: 'placeTable', digits, focus: pos },
+        answerType: 'choice', answer,
+        choices: choices4(rng, answer, [d, d * 10, d * 100, d * 1000], []),
+        hint: '왼쪽부터 천, 백, 십, 일의 자리예요.',
+        explain: `${eun(d)} ${['천', '백', '십'][pos]}의 자리에 있으므로 ${josa(answer, '을', '를')} 나타내요.`,
+        mistakes: mistakes(answer, [d, d * 10, d * 100, d * 1000].map(v => [v, 'place-confusion', msg]))
+      };
+    }
+    const th = rng.int(1, 9), t = rng.int(1, 9), o = rng.int(1, 9);
+    const answer = th * 1000 + t * 10 + o;
+    return {
+      prompt: `1000이 ${th}개, 10이 ${t}개, 1이 ${o}개인 수는 얼마일까요?`,
+      target: '자릿값을 모은 네 자리 수',
+      visual: { kind: 'none' },
+      ...keypad(answer),
+      hint: '100은 몇 개인지 생각해 봐요. 없는 자리에는 0을 써요.',
+      explain: `100이 하나도 없으니 백의 자리에 0을 써서 ${yeyo(answer)}.`,
+      mistakes: mistakes(answer, [
+        [th * 100 + t * 10 + o, 'skip-zero', '백의 자리를 빠뜨렸어요. 없는 자리에는 0을 써야 해요.']
+      ])
+    };
+  }
+
+  function addSub(rng, level) {
+    const isAdd = rng.next() < 0.5;
+    let a, b;
+    for (;;) {
+      a = rng.int(11, 99);
+      b = level === 1 ? rng.int(2, 9) : rng.int(11, 99);
+      if (isAdd) {
+        if ((a % 10) + (b % 10) < 10) continue;
+        const s = a + b;
+        if (level < 3 ? s <= 99 : s >= 100) break;
+      } else {
+        if (a <= b || (a % 10) >= (b % 10)) continue;
+        if (level === 2 && a - b < 10) continue;
+        if (level === 3 && (a < 60 || b < 15)) continue;
+        break;
+      }
+    }
+    const answer = isAdd ? a + b : a - b;
+    const smallFromBig = Math.abs(Math.floor(a / 10) - Math.floor(b / 10)) * 10 + Math.abs(a % 10 - b % 10);
+    const list = isAdd
+      ? [
+          [answer - 10, 'no-carry', '일의 자리에서 받아올림한 10을 십의 자리에 더해 주세요.'],
+          [answer - 100, 'no-carry-hundred', '십의 자리에서 받아올림한 100을 잊었어요.'],
+          [a - b, 'wrong-operation', '이 문제는 더하기예요. 기호를 다시 봐요.']
+        ]
+      : [
+          [smallFromBig, 'small-from-big', '일의 자리에서 뺄 수 없으면 십의 자리에서 10을 빌려와요. 위의 수에서 아래 수를 빼야 해요.'],
+          [answer + 10, 'no-decrease', '10을 빌려 준 십의 자리는 1만큼 작아져요.'],
+          [a + b, 'wrong-operation', '이 문제는 빼기예요. 기호를 다시 봐요.']
+        ];
+    return {
+      prompt: `${a} ${isAdd ? '+' : '−'} ${eun(b)} 얼마일까요?`,
+      target: isAdd ? '두 수를 더한 값' : '두 수를 뺀 값',
+      visual: { kind: 'vertical', a, b, op: isAdd ? '+' : '−' },
+      ...keypad(answer),
+      hint: isAdd ? '일의 자리부터 더하고, 10이 넘으면 받아올려요.' : '일의 자리부터 빼요. 모자라면 십의 자리에서 10을 빌려요.',
+      explain: isAdd
+        ? `일의 자리 ${a % 10}+${b % 10}=${a % 10 + b % 10}에서 10을 받아올리면 답은 ${yeyo(answer)}.`
+        : `십의 자리에서 10을 빌려 ${10 + a % 10}−${b % 10}=${10 + a % 10 - b % 10}을 계산하면 답은 ${yeyo(answer)}.`,
+      mistakes: mistakes(answer, list)
+    };
+  }
+
+  function times(rng, level) {
+    const dan = level === 1 ? rng.pick([2, 3, 5]) : level === 2 ? rng.int(3, 6) : rng.int(6, 9);
+    const n = rng.int(2, 9);
+    const product = dan * n;
+    if (level === 3) {
+      return {
+        prompt: `${dan} × □ = ${product} 에서 □는 얼마일까요?`,
+        target: '□ 안에 들어갈 수',
+        visual: { kind: 'none' },
+        ...keypad(n),
+        hint: `${dan}단을 차례로 외워 ${josa(product, '이', '가')} 나오는 곳을 찾아요.`,
+        explain: `${dan} × ${n} = ${product} 이므로 □는 ${yeyo(n)}.`,
+        mistakes: mistakes(n, [
+          [product - dan, 'subtract', '빼기가 아니라 곱셈구구에서 찾아야 해요.'],
+          [n - 1, 'one-less', `${dan} × ${eun(n - 1)} ${product}보다 작아요.`],
+          [n + 1, 'one-more', `${dan} × ${eun(n + 1)} ${product}보다 커요.`]
+        ])
+      };
+    }
+    return {
+      prompt: `${dan}개씩 ${n}묶음은 모두 몇 개일까요?`,
+      target: '모두 몇 개인지 구하기',
+      visual: { kind: 'groups', size: dan, count: n },
+      ...keypad(product, '개'),
+      hint: `${dan}씩 뛰어 세어 보거나 ${dan}단을 떠올려요.`,
+      explain: `${dan}개씩 ${n}묶음은 ${dan} × ${n} = ${yeyo(product)}.`,
+      mistakes: mistakes(product, [
+        [dan + n, 'add-instead', '두 수를 더했어요. 같은 수를 여러 번 더하는 곱셈이에요.'],
+        [product - dan, 'one-group-less', '한 묶음을 덜 세었어요.'],
+        [product + dan, 'one-group-more', '한 묶음을 더 세었어요.']
+      ])
+    };
+  }
+
+  /* ---------- 2. 공간과 측정 ---------- */
+  function cubes(rng, level) {
+    const size = level === 1 ? 2 : 3;
+    const max = level === 3 ? 3 : 2;
+    let h, total;
+    do {
+      h = Array.from({ length: size }, () => Array(size).fill(0));
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const cap = Math.min(r ? h[r - 1][c] : max, c ? h[r][c - 1] : max);
+          h[r][c] = cap ? rng.int(Math.max(r + c === 0 ? 1 : 0, cap - 2), cap) : 0;
+        }
+      }
+      total = h.flat().reduce((s, v) => s + v, 0);
+    } while (total < [0, 4, 6, 10][level] || total > [0, 7, 13, 20][level] || h[0][0] < 2);
+    const columns = h.flat().filter(v => v > 0).length;
+    let visible = 0;
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) for (let z = 0; z < h[r][c]; z++) {
+      const top = z === h[r][c] - 1;
+      const front = r === size - 1 || h[r + 1][c] <= z;
+      const right = c === size - 1 || h[r][c + 1] <= z;
+      if (top || front || right) visible++;
+    }
+    return {
+      prompt: '쌓기나무는 모두 몇 개일까요?',
+      target: '숨은 것까지 합한 전체 쌓기나무 개수',
+      visual: { kind: 'cubes', heights: h },
+      ...keypad(total, '개'),
+      hint: '한 자리씩 몇 층인지 세어 더해요. 아래에 가려진 것도 있어요.',
+      explain: `자리마다 층수를 더하면 ${h.flat().filter(v => v).join(' + ')} = ${total}개예요.`,
+      explainVisual: { kind: 'topview', heights: h },
+      mistakes: mistakes(total, [
+        [visible, 'hidden-block', '가려진 쌓기나무를 빠뜨렸어요. 위층이 있으면 아래층도 있어요.'],
+        [columns, 'count-top', '위에서 보이는 칸만 세었어요. 층수까지 세어요.']
+      ])
+    };
+  }
+
+  const timeLabel = v => {
+    const h = Math.floor(v / 60) % 12 || 12, m = v % 60;
+    return m ? `${h}시 ${m}분` : `${h}시`;
+  };
+  const toTime = (h, m) => ((h % 12) * 60 + m + 720) % 720;
+
+  function clock(rng, level) {
+    const h = rng.int(1, 12);
+    const m = level === 1 ? rng.pick([0, 30]) : rng.int(1, 11) * 5;
+    const now = toTime(h, m);
+    if (level < 3) {
+      const swapped = toTime(Math.round(m / 5) || 12, (h % 12) * 5);
+      const near = toTime(h + 1, m), digit = toTime(h, m / 5);
+      const list = [
+        [swapped, 'hands-swapped', '짧은바늘이 시, 긴바늘이 분을 가리켜요.'],
+        [near, 'next-hour', '짧은바늘이 두 숫자 사이에 있으면 지나온 앞의 숫자를 읽어요.']
+      ];
+      if (level === 2) list.push([digit, 'minute-as-number', '긴바늘이 가리키는 숫자 1칸은 5분이에요.']);
+      const map = mistakes(now, list);
+      return {
+        prompt: '시계가 나타내는 시각은 몇 시 몇 분일까요?',
+        target: '시계가 가리키는 시각',
+        visual: { kind: 'clock', hour: h, minute: m },
+        answerType: 'choice', answer: now,
+        choices: choices4(rng, now, Object.keys(map).map(Number), [toTime(h - 1, m), toTime(h, (m + 30) % 60), near], timeLabel),
+        hint: '짧은바늘을 먼저 보고, 긴바늘은 5분씩 뛰어 세요.',
+        explain: `짧은바늘로 ${h}시, 긴바늘로 ${m}분을 읽어 ${yeyo(timeLabel(now))}.`,
+        mistakes: map
+      };
+    }
+    const add = rng.pick([20, 25, 35, 40, 45, 50, 70, 80, 90]);
+    const answer = (now + add) % 720;
+    const addText = add >= 60 ? `1시간 ${add - 60}분` : `${add}분`;
+    const list = [
+      [(answer - 60 + 720) % 720, 'no-hour-carry', '60분이 넘으면 1시간이 늘어나요.'],
+      [now, 'start-time', '지금 시각이 아니라 시간이 지난 뒤의 시각을 구해요.'],
+      [(now - add + 720) % 720, 'wrong-direction', '"뒤"는 시간이 더 흐른 거예요.']
+    ];
+    const map = mistakes(answer, list);
+    return {
+      prompt: `지금 시각에서 ${addText} 뒤는 몇 시 몇 분일까요?`,
+      target: `${addText}이 지난 뒤의 시각`,
+      visual: { kind: 'clock', hour: h, minute: m },
+      answerType: 'choice', answer,
+      choices: choices4(rng, answer, Object.keys(map).map(Number), [(answer + 60) % 720, (answer + 10) % 720], timeLabel),
+      hint: '먼저 지금 시각을 읽고, 60분이 되면 1시간으로 바꿔요.',
+      explain: `${timeLabel(now)}에서 ${addText}이 지나면 ${yeyo(timeLabel(answer))}.`,
+      mistakes: map
+    };
+  }
+
+  function ruler(rng, level) {
+    const one = () => {
+      const start = rng.int(2, 5);
+      const len = level === 1 ? rng.int(2, 5) : rng.int(4, 8);
+      return { start, end: start + len, len };
+    };
+    const first = one();
+    if (level < 3) {
+      return {
+        prompt: '연필의 길이는 몇 cm일까요?',
+        target: '연필의 실제 길이(cm)',
+        visual: { kind: 'ruler', items: [first] },
+        ...keypad(first.len, 'cm'),
+        hint: '연필이 0이 아닌 곳에서 시작해요. 1cm가 몇 칸인지 세어요.',
+        explain: `끝 눈금 ${first.end} − 시작 눈금 ${first.start} = ${first.len}cm예요.`,
+        mistakes: mistakes(first.len, [
+          [first.end, 'read-end', '끝 눈금만 읽었어요. 끝 눈금에서 시작 눈금을 빼요.'],
+          [first.len + 1, 'count-ticks', '눈금 선이 아니라 눈금 사이의 칸을 세어요.'],
+          [first.start, 'read-start', '시작 눈금을 읽었어요. 연필이 몇 칸인지 세어요.']
+        ])
+      };
+    }
+    let second;
+    do { second = one(); } while (second.len === first.len);
+    const answer = Math.abs(first.len - second.len);
+    return {
+      prompt: '두 연필의 길이는 몇 cm 차이가 날까요?',
+      target: '두 연필 길이의 차이(cm)',
+      visual: { kind: 'ruler', items: [first, second] },
+      ...keypad(answer, 'cm'),
+      hint: '연필마다 길이를 먼저 구한 다음 빼요.',
+      explain: `${first.len}cm와 ${second.len}cm의 차이는 ${answer}cm예요.`,
+      mistakes: mistakes(answer, [
+        [Math.abs(first.end - second.end), 'read-end', '끝 눈금끼리만 비교했어요. 시작하는 곳도 확인해요.'],
+        [first.len + second.len, 'sum-instead', '차이는 빼서 구해요.']
+      ])
+    };
+  }
+
+  /* ---------- 3. 규칙과 논리 ---------- */
+  function board(rng, level) {
+    const base = level === 3 ? rng.int(1, 8) * 100 : 0;
+    const row = rng.int(1, 7), col = rng.int(1, 8);
+    const center = base + row * 10 + col + 1;
+    const offsets = level === 3 ? [-11, -9, 9, 11] : [-10, -1, 1, 10];
+    const target = rng.pick(offsets);
+    const answer = center + target;
+    const shown = level === 2 ? [0]
+      : [0, rng.pick([-1, 1].filter(o => o !== target)), rng.pick([-10, 10].filter(o => o !== target))];
+    const cells = {};
+    for (const o of [0, -10, -1, 1, 10, target]) cells[o] = { offset: o, value: shown.includes(o) ? center + o : null, ask: o === target };
+    const ref = center + shown[0], diff = answer - ref;
+    const dr = Math.round(diff / 10), dc = diff - dr * 10;
+    return {
+      prompt: '한 줄에 수가 10개씩 놓인 수 배열표의 일부예요. ★에 알맞은 수를 구하세요.',
+      target: '★ 자리에 들어갈 수',
+      visual: { kind: 'board', cells: Object.values(cells) },
+      ...keypad(answer),
+      hint: '오른쪽으로 한 칸 가면 1 커지고, 아래로 한 칸 가면 10 커져요.',
+      explain: `${ref}에서 ★까지 규칙대로 가면 ${diff > 0 ? diff + '만큼 커져' : -diff + '만큼 작아져'} ${yeyo(answer)}.`,
+      mistakes: mistakes(answer, [
+        [ref + dr + dc * 10, 'axis-swap', '가로는 1씩, 세로는 10씩 달라져요.'],
+        [ref - diff, 'wrong-direction', '커지는 방향과 작아지는 방향을 확인해요.'],
+        [ref + dr * 10, 'one-axis', '가로로 움직인 칸도 함께 세어요.'],
+        [ref + dc, 'one-axis', '세로로 움직인 칸도 함께 세어요.']
+      ].filter(m => m[0] !== ref))
+    };
+  }
+
+  const digitSum = n => String(n).split('').reduce((s, d) => s + Number(d), 0);
+
+  function riddle(rng, level) {
+    const lo = level === 3 ? rng.int(12, 85) * 10 : rng.int(2, 8) * 10;
+    const answer = lo + rng.int(1, 9);
+    const odd = answer % 2 === 1;
+    const conds = [
+      { key: 'range', text: `${lo}보다 크고 ${lo + 10}보다 작아요.`, test: n => n > lo && n < lo + 10 },
+      { key: 'parity', text: `${odd ? '홀수' : '짝수'}예요.`, test: n => (n % 2 === 1) === odd }
+    ];
+    if (level === 2) {
+      const d = answer % 10 - Math.floor(answer / 10) % 10;
+      const text = d === 0 ? '십의 자리 숫자와 일의 자리 숫자가 같아요.'
+        : `일의 자리 숫자는 십의 자리 숫자보다 ${Math.abs(d)}만큼 ${d > 0 ? '커요' : '작아요'}.`;
+      conds.push({ key: 'digit', text, test: n => n % 10 - Math.floor(n / 10) % 10 === d });
+    } else {
+      const s = digitSum(answer);
+      conds.push({ key: 'digit', text: `각 자리 숫자를 더하면 ${yeyo(s)}.`, test: n => digitSum(n) === s });
+    }
+    const failed = n => conds.filter(c => !c.test(n));
+    const min = level === 3 ? 100 : 10, max = level === 3 ? 999 : 99;
+    const pool = rng.shuffle(Array.from({ length: max - min + 1 }, (_, i) => min + i))
+      .filter(n => n !== answer)
+      .sort((x, y) => failed(x).length - failed(y).length || Math.abs(x - answer) - Math.abs(y - answer));
+    const wrong = [];
+    for (const c of conds) {
+      const hit = pool.find(n => !c.test(n) && !wrong.includes(n));
+      if (hit !== undefined) wrong.push(hit);
+    }
+    const names = { range: '수의 범위', parity: '홀수·짝수', digit: '자리 숫자' };
+    return {
+      prompt: '나는 어떤 수일까요?',
+      target: '세 가지 조건에 모두 맞는 수',
+      visual: { kind: 'clues', clues: conds.map(c => c.text) },
+      answerType: 'choice', answer,
+      choices: choices4(rng, answer, wrong, pool),
+      hint: '보기의 수를 조건에 하나씩 대어 보고, 안 맞는 수는 지워요.',
+      explain: `세 가지 조건에 모두 맞는 수는 ${yeyo(answer)}.`,
+      mistakes: mistakes(answer, pool.map(n => [n, 'condition-' + failed(n)[0].key,
+        `${eun(n)} ${failed(n).map(c => names[c.key]).join(', ')} 조건에 맞지 않아요.`]))
+    };
+  }
+
+  function venn(rng, level) {
+    const limit = rng.int(3, 7) * 10;
+    const A = { label: '짝수', test: n => n % 2 === 0 };
+    const B = { label: `${limit}보다 큰 수`, test: n => n > limit };
+    const region = n => A.test(n) ? (B.test(n) ? 3 : 1) : (B.test(n) ? 2 : 4);
+    const draw = r => { let n; do { n = rng.int(11, 99); } while (region(n) !== r); return n; };
+    const names = { 1: '㉠', 2: '㉡', 3: '㉢', 4: '㉣' };
+    if (level === 1) {
+      const answer = rng.int(1, 4), n = draw(answer);
+      const msg = '두 가지 기준을 하나씩 모두 확인해요.';
+      return {
+        prompt: `${eun(n)} 어느 곳에 들어갈까요?`,
+        target: `수 ${n}의 알맞은 자리`,
+        visual: { kind: 'venn', a: A.label, b: B.label, numbers: [] },
+        explainVisual: { kind: 'venn', a: A.label, b: B.label, numbers: [n], highlight: answer },
+        answerType: 'choice', answer,
+        choices: [1, 2, 3, 4].map(v => ({ value: v, label: names[v] })),
+        hint: `${eun(n)} 짝수인지, ${limit}보다 큰지 차례로 물어봐요.`,
+        explain: `${eun(n)} ${A.test(n) ? '짝수이고' : '짝수가 아니고'}, ${limit}보다 ${B.test(n) ? '커요' : '크지 않아요'}. 그래서 ${names[answer]}이에요.`,
+        mistakes: mistakes(answer, [1, 2, 3, 4].map(v => [v, 'criteria', msg]))
+      };
+    }
+    let nums, counts;
+    do {
+      const set = new Set();
+      while (set.size < 7) set.add(rng.int(11, 99));
+      nums = [...set];
+      counts = [1, 2, 3, 4].map(r => nums.filter(n => region(n) === r).length);
+    } while (counts[0] < 1 || counts[2] < 1);
+    const both = level === 2;
+    const targetRegion = both ? 3 : 1;
+    const answer = both ? counts[2] : counts[0];
+    const inA = counts[0] + counts[2];
+    return {
+      prompt: both
+        ? `짝수이면서 ${limit}보다 큰 수는 몇 개일까요?`
+        : `짝수이지만 ${limit}보다 크지 않은 수는 몇 개일까요?`,
+      target: both ? `짝수이고 ${limit}보다 큰 수의 개수` : `짝수이지만 ${limit} 이하인 수의 개수`,
+      visual: { kind: 'venn', a: A.label, b: B.label, numbers: nums },
+      explainVisual: { kind: 'venn', a: A.label, b: B.label, numbers: nums, highlight: targetRegion },
+      ...keypad(answer, '개'),
+      hint: '수를 하나씩 보며 두 가지 기준에 ○, × 표시를 해요.',
+      explain: `조건에 맞는 수는 ${nums.filter(n => region(n) === targetRegion).join(', ')}이므로 ${answer}개예요.`,
+      mistakes: mistakes(answer, [
+        [inA, 'one-criterion', `짝수만 확인했어요. ${limit}과의 크기도 확인해요.`],
+        [both ? counts[1] + counts[2] : counts[3], 'other-criterion', '짝수인지도 함께 확인해요.']
+      ])
+    };
+  }
+
+  /* ---------- 4. 사고력과 자료 ---------- */
+  const NAMES = ['지우는', '하준이는', '서연이는', '도윤이는', '하은이는'];
+  const THINGS = [['구슬을', '개'], ['스티커를', '장'], ['색종이를', '장'], ['딱지를', '장'], ['사탕을', '개']];
+
+  function reverse(rng, level) {
+    const name = rng.pick(NAMES), who = name.slice(0, -1), [obj, unit] = rng.pick(THINGS);
+    const itemName = obj.slice(0, -1);
+    if (level === 3) {
+      const x = rng.int(15, 60), a = rng.int(6, 30), b = rng.int(5, Math.min(30, x + a - 1));
+      const c = x + a - b;
+      return {
+        prompt: `${name} ${obj} 몇 ${unit} 가지고 있었어요. ${josa(a + unit, '을', '를')} 더 받고, ${josa(b + unit, '을', '를')} 동생에게 주었더니 ${josa(c + unit, '이', '가')} 되었어요. 처음에는 몇 ${unit}이었을까요?`,
+        target: `${who}가 처음 가지고 있던 ${itemName} 수`,
+        visual: { kind: 'flow', steps: [`+${a}`, `−${b}`], result: c },
+        ...keypad(x, unit),
+        hint: '끝에서부터 거꾸로! 준 것은 다시 더하고, 받은 것은 다시 빼요.',
+        explain: `${c} + ${b} = ${c + b}, ${c + b} − ${a} = ${yeyo(x + unit)}.`,
+        mistakes: mistakes(x, [
+          [c + a - b, 'not-reversed', '거꾸로 갈 때는 더하기와 빼기가 서로 바뀌어요.'],
+          [c + b, 'half-way', '한 단계가 남았어요. 받은 것도 빼야 해요.'],
+          [c - a, 'half-way', '한 단계가 남았어요. 준 것도 다시 더해야 해요.']
+        ])
+      };
+    }
+    const gain = level === 1 || rng.next() < 0.5;
+    const a = rng.int(5, level === 1 ? 20 : 45);
+    const x = gain ? rng.int(5, 99 - a) : rng.int(a + 5, 95);
+    const b = gain ? x + a : x - a;
+    return {
+      prompt: gain
+        ? `${name} ${obj} 몇 ${unit} 가지고 있었어요. ${josa(a + unit, '을', '를')} 더 받았더니 ${josa(b + unit, '이', '가')} 되었어요. 처음에는 몇 ${unit}이었을까요?`
+        : `${name} ${obj} 몇 ${unit} 가지고 있었어요. ${josa(a + unit, '을', '를')} 동생에게 주었더니 ${josa(b + unit, '이', '가')} 남았어요. 처음에는 몇 ${unit}이었을까요?`,
+      target: `${who}가 처음 가지고 있던 ${itemName} 수`,
+      visual: { kind: 'flow', steps: [gain ? `+${a}` : `−${a}`], result: b },
+      ...keypad(x, unit),
+      hint: '처음 수를 □로 놓고 식을 세운 다음, 거꾸로 계산해요.',
+      explain: gain ? `□ + ${a} = ${b} 이므로 □ = ${b} − ${a} = ${x}` : `□ − ${a} = ${b} 이므로 □ = ${b} + ${a} = ${x}`,
+      mistakes: mistakes(x, [
+        [gain ? b + a : Math.abs(b - a), 'not-reversed', gain ? '받기 전의 수는 지금보다 적어요. 빼서 구해요.' : '주기 전의 수는 지금보다 많아요. 더해서 구해요.']
+      ])
+    };
+  }
+
+  function graph(rng, level) {
+    const items = rng.shuffle(['사과', '포도', '딸기', '수박', '바나나', '복숭아']).slice(0, 4);
+    let v;
+    do { v = items.map(() => rng.int(1, 8)); } while (new Set(v).size < 4);
+    const data = items.map((name, i) => ({ name, value: v[i] }));
+    const base = { visual: { kind: 'graph', data } };
+    if (level === 3) {
+      const total = v.reduce((s, x) => s + x, 0), i = rng.int(0, 3), answer = v[i];
+      return {
+        prompt: `좋아하는 과일을 조사한 표예요. ${josa(items[i], '을', '를')} 좋아하는 학생은 몇 명일까요?`,
+        target: `${items[i]}를 좋아하는 학생 수`,
+        visual: { kind: 'table', data: data.map((d, j) => ({ name: d.name, value: j === i ? null : d.value })), total },
+        ...keypad(answer, '명'),
+        hint: '합계에서 알고 있는 수들을 빼요.',
+        explain: `${total} − ${total - answer} = ${answer}명이에요.`,
+        mistakes: mistakes(answer, [
+          [total - answer, 'sum-only', '나머지 과일을 더한 수예요. 합계에서 한 번 더 빼요.'],
+          [total, 'read-total', '합계는 전체 학생 수예요.']
+        ])
+      };
+    }
+    if (level === 1) {
+      const [i, j] = rng.shuffle([0, 1, 2, 3]).slice(0, 2);
+      const answer = v[i] + v[j];
+      return {
+        ...base,
+        prompt: `${josa(items[i], '과', '와')} ${josa(items[j], '을', '를')} 좋아하는 학생은 모두 몇 명일까요?`,
+        target: '두 과일을 좋아하는 학생 수의 합',
+        ...keypad(answer, '명'),
+        hint: '"모두"는 두 수를 더해요.',
+        explain: `${v[i]} + ${v[j]} = ${answer}명이에요.`,
+        mistakes: mistakes(answer, [[Math.abs(v[i] - v[j]), 'diff-instead', '"모두"는 차이가 아니라 합이에요.']])
+      };
+    }
+    const hi = Math.max(...v), lo = Math.min(...v), answer = hi - lo;
+    return {
+      ...base,
+      prompt: '가장 많이 좋아하는 과일과 가장 적게 좋아하는 과일의 학생 수는 몇 명 차이일까요?',
+      target: '가장 많은 수와 가장 적은 수의 차이',
+      ...keypad(answer, '명'),
+      hint: '○가 가장 높은 줄과 가장 낮은 줄을 찾아 빼요.',
+      explain: `${hi} − ${lo} = ${answer}명이에요.`,
+      mistakes: mistakes(answer, [
+        [hi + lo, 'sum-instead', '"차이"는 빼서 구해요.'],
+        [hi, 'read-max', '가장 많은 수만 읽었어요. 가장 적은 수를 빼요.']
+      ])
+    };
+  }
+
+  function length(rng, level) {
+    const mcm = v => (v % 100 ? `${Math.floor(v / 100)}m ${v % 100}cm` : `${v / 100}m`);
+
+    if (level === 1) {
+      if (rng.next() < 0.35) {
+        const objects = [
+          { item: '교실 문의 높이', val: 2, unit: 'm', reason: '문은 내 키보다 크므로 m 단위를 써요.' },
+          { item: '아파트 한 층의 높이', val: 3, unit: 'm', reason: '방 천장 높이는 약 3m예요.' },
+          { item: '운동장 미끄럼틀의 길이', val: 4, unit: 'm', reason: '미끄럼틀은 여러 걸음 길이라 m를 써요.' },
+          { item: '지우개의 길이', val: 5, unit: 'cm', reason: '손에 쥐는 작은 물건은 cm 단위를 써요.' },
+          { item: '새 연필의 길이', val: 18, unit: 'cm', reason: '필통에 들어가는 연필은 약 18cm예요.' },
+          { item: '수학 교과서의 짧은 쪽 길이', val: 21, unit: 'cm', reason: '책가방에 들어가는 책은 cm로 재어요.' }
+        ];
+        const q = rng.pick(objects);
+        const answer = q.unit === 'cm' ? 0 : 1;
+        return {
+          prompt: `${q.item}는 약 ${q.val} □입니다. □ 안에 알맞은 단위는 무엇일까요?`,
+          target: '알맞은 길이의 단위 (cm 또는 m)',
+          visual: { kind: 'meter' },
+          answerType: 'choice',
+          answer,
+          choices: [{ value: 0, label: 'cm' }, { value: 1, label: 'm' }],
+          hint: '1m는 두 팔을 양옆으로 활짝 벌린 길이와 비슷해요.',
+          explain: `${q.item}는 약 ${q.val}${q.unit}예요. ${q.reason}`,
+          mistakes: mistakes(answer, [[1 - answer, 'estimate-unit', q.reason]])
+        };
+      }
+      const m = rng.int(1, 5), cm = rng.next() < 0.3 ? rng.int(1, 9) : rng.int(10, 99);
+      const answer = m * 100 + cm;
+      return {
+        prompt: `${m}m ${cm}cm는 몇 cm일까요?`,
+        target: 'cm 단위로 바꾼 길이',
+        visual: { kind: 'none' }, explainVisual: { kind: 'meter' },
+        ...keypad(answer, 'cm'),
+        hint: '1m는 100cm예요.',
+        explain: `${m}m = ${m * 100}cm, 여기에 ${cm}cm를 더하면 ${answer}cm예요.`,
+        mistakes: mistakes(answer, [
+          [m * 10 + cm, 'm-as-10', '1m는 10cm가 아니라 100cm예요.'],
+          [Number(`${m}${cm}`), 'concat', '숫자를 그대로 붙였어요. 1m를 100cm로 바꿔 더해요.'],
+          [m + cm, 'add-units', '단위를 cm로 바꾼 뒤에 더해요.']
+        ])
+      };
+    }
+
+    if (level === 2) {
+      const m = rng.int(1, 8), cm = rng.int(1, 9), answer = m * 100 + cm;
+      const map = mistakes(answer, [
+        [m * 100 + cm * 10, 'zero-slip', 'cm 자리를 다시 확인해요. 100cm가 1m예요.'],
+        [Math.floor(answer / 10) * 100 + answer % 10, 'm-as-10', '10cm는 1m가 아니에요. 100cm가 1m예요.']
+      ]);
+      return {
+        prompt: `${answer}cm는 몇 m 몇 cm일까요?`,
+        target: 'm와 cm로 나눈 길이',
+        visual: { kind: 'none' }, explainVisual: { kind: 'meter' },
+        answerType: 'choice', answer,
+        choices: choices4(rng, answer, Object.keys(map).map(Number), [(m + 1) * 100 + cm, answer + 1], mcm),
+        hint: '100cm씩 묶으면 m가 돼요.',
+        explain: `${answer}cm = ${m * 100}cm + ${cm}cm = ${mcm(answer)}예요.`,
+        mistakes: map
+      };
+    }
+
+    if (rng.next() < 0.5) {
+      const m1 = rng.int(3, 5), cm1 = rng.int(10, 45);
+      const m2 = rng.int(1, m1 - 2), cm2 = rng.int(cm1 + 15, 85);
+      const a = m1 * 100 + cm1, b = m2 * 100 + cm2;
+      const answer = a - b;
+      return {
+        prompt: `${mcm(a)}인 테이프에서 ${mcm(b)}를 잘라 쓰고 남은 길이는 몇 cm일까요?`,
+        target: '잘라 쓰고 남은 테이프 길이(cm)',
+        visual: { kind: 'none' }, explainVisual: { kind: 'meter' },
+        ...keypad(answer, 'cm'),
+        hint: `${cm1}cm에서 ${cm2}cm를 뺄 수 없으니 1m를 100cm로 빌려와요.`,
+        explain: `${mcm(a)} = ${m1 - 1}m ${100 + cm1}cm이므로 ${mcm(b)}를 빼면 ${mcm(answer)} = ${answer}cm예요.`,
+        mistakes: mistakes(answer, [
+          [(m1 - m2) * 100 + (cm2 - cm1), 'small-from-big', 'cm끼리 뺄 수 없을 때는 1m를 100cm로 받아내림해야 해요.'],
+          [a + b, 'sum-instead', '잘라 쓰고 남은 길이는 빼서 구해요.']
+        ])
+      };
+    }
+
+    const a = rng.int(1, 3) * 100 + rng.int(10, 70);
+    const b = rng.int(1, 2) * 100 + rng.int(5, 99 - (a % 100));
+    const answer = a + b;
+    return {
+      prompt: `길이가 ${mcm(a)}인 끈과 ${mcm(b)}인 끈을 겹치지 않게 이었어요. 모두 몇 cm일까요?`,
+      target: '두 끈을 이은 전체 길이(cm)',
+      visual: { kind: 'none' }, explainVisual: { kind: 'meter' },
+      ...keypad(answer, 'cm'),
+      hint: 'm는 m끼리, cm는 cm끼리 더한 다음 cm로 바꿔요.',
+      explain: `${mcm(a)} + ${mcm(b)} = ${mcm(answer)} = ${answer}cm예요.`,
+      mistakes: mistakes(answer, [
+        [Math.abs(a - b), 'diff-instead', '이으면 길이가 더해져요.'],
+        [(Math.floor(a / 100) + Math.floor(b / 100)) * 10 + a % 100 + b % 100, 'm-as-10', '1m는 100cm예요.']
+      ])
+    };
+  }
+
+  /* ---------- 사고력 문장제 ---------- */
+  function story(rng, level) {
+    const name = rng.pick(NAMES), who = name.slice(0, -1);
+    const make = (prompt, target, answer, unit, hint, explain, wrong) =>
+      ({ prompt, target, visual: { kind: 'none' }, ...keypad(answer, unit), hint, explain, mistakes: mistakes(answer, wrong) });
+
+    const stories = {
+      1: [
+        () => {
+          const a = rng.int(12, 45), d = rng.int(3, 20), [obj, u] = rng.pick(THINGS);
+          return make(`${name} ${obj} ${a}${u} 모았고, 동생은 ${who}보다 ${d}${u} 더 많이 모았어요. 두 사람이 모은 것은 모두 몇 ${u}일까요?`,
+            `두 사람이 모은 전체 ${obj.slice(0, -1)} 수`,
+            a + a + d, u, '동생이 모은 수를 먼저 구한 다음, 두 사람의 수를 더해요.',
+            `동생은 ${a} + ${d} = ${a + d}, 모두 ${a} + ${a + d} = ${yeyo(a + a + d + u)}.`,
+            [[a + d, 'one-step', '동생이 모은 수까지만 구했어요. 두 사람의 수를 더해요.'], [a - d + a, 'more-as-less', '"더 많이"는 더해서 구해요.']]);
+        },
+        () => {
+          const a = rng.int(20, 50), out = rng.int(3, 15), inn = rng.int(3, 20);
+          return make(`버스에 ${a}명이 타고 있었어요. 정류장에서 ${out}명이 내리고 ${inn}명이 탔어요. 지금 버스에는 몇 명이 있을까요?`,
+            '지금 버스에 타고 있는 사람 수',
+            a - out + inn, '명', '내린 사람은 빼고, 탄 사람은 더해요.',
+            `${a} − ${out} + ${inn} = ${a - out + inn}명이에요.`,
+            [[a - out, 'one-step', '내린 사람만 계산했어요. 탄 사람도 더해요.'], [a + out - inn, 'swapped', '내리면 줄고, 타면 늘어요.'], [a + out + inn, 'all-add', '내린 사람은 빼야 해요.']]);
+        }
+      ],
+      2: [
+        () => {
+          const per = rng.int(3, 8), box = rng.int(3, 6), eat = rng.int(4, per * box - 2);
+          return make(`사탕이 한 봉지에 ${per}개씩 ${box}봉지 있어요. 그중 ${eat}개를 먹었다면 남은 사탕은 몇 개일까요?`,
+            '먹고 남은 사탕의 개수',
+            per * box - eat, '개', '처음에 사탕이 모두 몇 개였는지부터 구해요.',
+            `${per} × ${box} = ${per * box}, ${per * box} − ${eat} = ${per * box - eat}개예요.`,
+            [[per * box, 'one-step', '먹은 사탕을 빼야 해요.'], [per + box - eat, 'add-instead', '봉지마다 같은 수가 있으니 곱해요.'], [per * box + eat, 'wrong-operation', '먹으면 줄어들어요.']]);
+        },
+        () => {
+          const x = rng.int(25, 60), a = rng.int(6, 19);
+          return make(`어떤 수에 ${josa(a, '을', '를')} 더해야 하는데 잘못하여 뺐더니 ${josa(x - a, '이', '가')} 되었어요. 바르게 계산하면 얼마일까요?`,
+            '바르게 더해서 계산한 값',
+            x + a, '', '먼저 어떤 수를 거꾸로 구한 다음, 바르게 더해요.',
+            `어떤 수는 ${x - a} + ${a} = ${x}, 바르게 계산하면 ${x} + ${a} = ${x + a}예요.`,
+            [[x, 'one-step', '어떤 수까지 구했어요. 바르게 더하는 계산이 남았어요.'], [x - a - a, 'repeat-wrong', '먼저 어떤 수를 구해야 해요.']]);
+        }
+      ],
+      3: [
+        () => {
+          const front = rng.int(4, 12), back = rng.int(4, 12);
+          return make(`아이들이 한 줄로 서 있어요. ${name} 앞에서 ${front}째, 뒤에서 ${back}째에 서 있어요. 줄을 선 아이는 모두 몇 명일까요?`,
+            '줄을 선 전체 아이 수',
+            front + back - 1, '명', `○를 그려 ${who}의 자리를 표시해 봐요. ${who}를 몇 번 세었나요?`,
+            `${front} + ${back}에는 ${josa(who, '이', '가')} 두 번 들어 있어요. 그래서 ${front} + ${back} − 1 = ${front + back - 1}명이에요.`,
+            [[front + back, 'count-twice', '같은 아이를 두 번 세었어요.'], [front + back + 1, 'add-one', '더 더하는 것이 아니라 1을 빼야 해요.']]);
+        },
+        () => {
+          const trees = rng.int(4, 9), gap = rng.int(2, 9);
+          return make(`길 한쪽에 나무 ${trees}그루를 ${gap}m 간격으로 한 줄로 심었어요. 첫 번째 나무부터 마지막 나무까지의 거리는 몇 m일까요?`,
+            '첫 나무부터 마지막 나무까지의 거리(m)',
+            (trees - 1) * gap, 'm', '나무를 점으로 그리고, 나무 사이가 몇 군데인지 세어 봐요.',
+            `나무 ${trees}그루 사이는 ${trees - 1}군데예요. ${gap} × ${trees - 1} = ${(trees - 1) * gap}m예요.`,
+            [[trees * gap, 'count-trees', '나무의 수가 아니라 나무 사이의 수를 곱해요.'], [(trees + 1) * gap, 'one-more', '나무 사이는 나무보다 하나 적어요.'], [trees + gap, 'add-instead', '같은 간격이 여러 번이니 곱해요.']]);
+        },
+        () => {
+          const small = rng.int(6, 30), d = rng.int(2, 12) * 2, total = small * 2 + d, [obj, u] = rng.pick(THINGS);
+          return make(`${name} 동생과 ${josa(obj.slice(0, -1), '을', '를')} ${total}${u} 나누어 가졌어요. ${josa(who, '이', '가')} 동생보다 ${d}${u} 더 많이 가졌다면, 동생은 몇 ${josa(u, '을', '를')} 가졌을까요?`,
+            `동생이 가진 ${obj.slice(0, -1)} 수`,
+            small, u, `${josa(who, '이', '가')} 더 가진 ${josa(d + u, '을', '를')} 먼저 빼 놓고, 남은 것을 똑같이 둘로 나눠요.`,
+            `${total} − ${d} = ${total - d}, ${josa(total - d, '을', '를')} 똑같이 둘로 나누면 ${yeyo(small + u)}.`,
+            [[small + d, 'bigger-one', `${who}의 수를 구했어요. 동생의 수를 구해야 해요.`], [total - d, 'no-split', '남은 것을 두 사람이 똑같이 나눠야 해요.'], [total / 2, 'even-split', '똑같이 나눈 것이 아니에요. 더 가진 만큼을 먼저 빼요.']]);
+        }
+      ]
+    };
+    return rng.pick(stories[level])();
+  }
+
+  /* ---------- 문항 무결성 자동 검증기 (v2.0 P0) ---------- */
+  function validate(q) {
+    if (!q || !q.prompt || !Number.isFinite(q.answer)) return false;
+    if (q.answerType === 'choice') {
+      if (!Array.isArray(q.choices) || q.choices.length < 2) return false;
+      const matches = q.choices.filter(c => c.value === q.answer);
+      const labels = new Set(q.choices.map(c => c.label));
+      if (matches.length !== 1 || labels.size !== q.choices.length) return false;
+    }
+    return true;
+  }
+
+  /* ---------- 등록 / 공개 API ---------- */
+  const AREAS = { calc: '수와 연산', space: '공간과 측정', logic: '규칙과 논리', solve: '사고력과 자료' };
+  const TYPES = {
+    placeValue: { area: 'calc', name: '자릿값', make: placeValue },
+    addSub: { area: 'calc', name: '덧셈과 뺄셈', make: addSub },
+    times: { area: 'calc', name: '곱셈구구', make: times },
+    cubes: { area: 'space', name: '쌓기나무', make: cubes },
+    clock: { area: 'space', name: '시계 읽기', make: clock },
+    ruler: { area: 'space', name: '길이 재기', make: ruler },
+    board: { area: 'logic', name: '수 배열표', make: board },
+    riddle: { area: 'logic', name: '수 수수께끼', make: riddle },
+    venn: { area: 'logic', name: '분류하기', make: venn },
+    reverse: { area: 'solve', name: '거꾸로 풀기', make: reverse },
+    graph: { area: 'solve', name: '표와 그래프', make: graph },
+    length: { area: 'solve', name: 'm와 cm', make: length },
+    story: { area: 'solve', name: '생각하는 문장제', make: story }
+  };
+
+  const newSeed = () => (Math.random() * 4294967296) >>> 0;
+
+  function generate(type, level = 1, seed = newSeed()) {
+    const def = TYPES[type];
+    if (!def) throw new Error('알 수 없는 문항 유형: ' + type);
+    const lv = Math.min(3, Math.max(1, level | 0));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const curSeed = (seed + attempt) >>> 0;
+      const rng = makeRng(curSeed ^ Math.imul([...type].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, lv), 2654435761));
+      const built = def.make(rng, lv);
+      if (validate(built)) {
+        return { type, area: def.area, level: lv, seed: curSeed, weight: lv, ...built };
+      }
+    }
+    // 안전 폴백 문항
+    return {
+      type: 'addSub', area: 'calc', level: 1, seed, weight: 1,
+      prompt: '25 + 17은 얼마일까요?', target: '두 수를 더한 값',
+      visual: { kind: 'vertical', a: 25, b: 17, op: '+' }, ...keypad(42),
+      hint: '일의 자리 5와 7을 더하면 12예요.', explain: '25 + 17 = 42예요.', mistakes: {}
+    };
+  }
+
+  const typesOf = area => Object.keys(TYPES).filter(t => TYPES[t].area === area);
+  const levelFor = score => (score < 40 ? 1 : score < 70 ? 2 : 3);
+
+  function diagnose(q, input) {
+    const value = Number(input);
+    if (input !== '' && value === q.answer) return { correct: true };
+    const m = q.mistakes[value];
+    return { correct: false, tag: m ? m.tag : 'other', message: m ? m.message : '괜찮아요! 힌트를 보고 다시 해 봐요.' };
+  }
+
+  return { AREAS, TYPES, generate, diagnose, typesOf, levelFor, newSeed };
+})();
+
+/* ============================================================================
+ * 3. Visuals: SVG 시각 자료 렌더러 (X-ray 투시 및 벤다이어그램 하이라이트 지원)
+ * ============================================================================ */
+const Visuals = (() => {
+  'use strict';
+  const range = n => Array.from({ length: n }, (_, i) => i);
+  const svg = (w, h, body, label, max = w) =>
+    `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${max}px" role="img" aria-label="${label}">${body}</svg>`;
+  const text = (x, y, t, size = 14, extra = '') =>
+    `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="#1f2a44" ${extra}>${t}</text>`;
+  const rect = (x, y, w, h, fill, stroke = '#1f2a44', extra = '') =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
+  const line = (x1, y1, x2, y2, stroke = '#1f2a44', width = 1.5) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
+
+  function cubes({ heights }, opts = {}) {
+    const n = heights.length, dx = 30, dy = 17, dz = 34;
+    const top = Math.max(...heights.flat());
+    const ox = n * dx + 4, oy = top * dz + 4;
+    const P = (c, r, z) => `${ox + (c - r) * dx},${oy + (c + r) * dy - z * dz}`;
+    const op = opts.xray ? ' fill-opacity="0.48"' : '';
+    const face = (pts, fill) => `<polygon points="${pts.join(' ')}" fill="${fill}"${op} stroke="#5b3a12" stroke-width="1.5" stroke-linejoin="round"/>`;
+    let body = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (let z = 0; z < heights[r][c]; z++) {
+      body += face([P(c, r + 1, z), P(c + 1, r + 1, z), P(c + 1, r + 1, z + 1), P(c, r + 1, z + 1)], '#f2a93b')
+        + face([P(c + 1, r, z), P(c + 1, r + 1, z), P(c + 1, r + 1, z + 1), P(c + 1, r, z + 1)], '#d4861f')
+        + face([P(c, r, z + 1), P(c + 1, r, z + 1), P(c + 1, r + 1, z + 1), P(c, r + 1, z + 1)], '#ffd37a');
+    }
+    const w = n * dx * 2 + 8, h = oy + n * dy * 2 + 4;
+    return svg(w, h, body, '쌓기나무 그림', w * 1.2)
+      + `<div><button type="button" class="xray-btn" data-act="xray" aria-pressed="${!!opts.xray}">${opts.xray ? '🧱 원래대로 보기' : '🔍 속 들여다보기'}</button></div>`;
+  }
+
+  function topview({ heights }) {
+    const n = heights.length, s = 44;
+    let body = '';
+    heights.forEach((row, r) => row.forEach((v, c) => {
+      body += rect(2 + c * s, 2 + r * s, s, s, v ? '#ffe3a8' : '#fff') + text(2 + c * s + s / 2, 2 + r * s + 30, v || '', 20);
+    }));
+    return `<div class="v-caption">위에서 본 모양과 층수</div>` + svg(n * s + 4, n * s + 4, body, '위에서 본 층수');
+  }
+
+  function clock({ hour, minute }) {
+    const at = (deg, len) => [100 + len * Math.sin(deg * Math.PI / 180), 100 - len * Math.cos(deg * Math.PI / 180)];
+    let body = `<circle cx="100" cy="100" r="96" fill="#fff" stroke="#2f6fed" stroke-width="6"/>`;
+    for (let i = 0; i < 60; i++) body += line(...at(i * 6, i % 5 ? 88 : 84), ...at(i * 6, 91), '#7a869f', i % 5 ? 1 : 2.5);
+    body += line(100, 100, ...at((hour % 12) * 30 + minute * 0.5, 44), '#1f2a44', 8)
+      + line(100, 100, ...at(minute * 6, 80), '#e4572e', 4.5)
+      + `<circle cx="100" cy="100" r="6" fill="#1f2a44"/>`;
+    for (let i = 1; i <= 12; i++) { const [x, y] = at(i * 30, 70); body += text(x, y + 6, i, 17, 'font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke"'); }
+    return svg(200, 200, body, '아날로그 시계', 240);
+  }
+
+  function ruler({ items }) {
+    const X = v => 16 + v * 24, top = items.length * 40 + 8;
+    let body = '';
+    items.forEach((it, i) => {
+      const y = 10 + i * 40, x1 = X(it.start), x2 = X(it.end);
+      body += rect(x1, y, x2 - x1 - 16, 18, i ? '#4cb782' : '#ffc94a')
+        + `<polygon points="${x2 - 16},${y} ${x2},${y + 9} ${x2 - 16},${y + 18}" fill="#f3d2a2" stroke="#1f2a44"/>`
+        + `<polygon points="${x2 - 5},${y + 6} ${x2},${y + 9} ${x2 - 5},${y + 12}" fill="#1f2a44"/>`
+        + [x1, x2].map(x => `<line x1="${x}" y1="${y + 9}" x2="${x}" y2="${top}" stroke="#e4572e" stroke-dasharray="3 3"/>`).join('');
+    });
+    body += rect(4, top, 392, 44, '#fff3c4', '#b8902a', 'rx="4"');
+    for (let v = 0; v <= 15; v++) {
+      body += line(X(v), top, X(v), top + 14) + text(X(v), top + 31, v, 14, 'font-weight="700"');
+      if (v < 15) for (let k = 1; k < 10; k++) body += line(X(v) + k * 2.4, top, X(v) + k * 2.4, top + (k === 5 ? 10 : 6), '#8a7a4a', 0.7);
+    }
+    body += text(388, top + 41, 'cm', 10);
+    return svg(400, top + 48, body, 'cm 눈금자와 연필', 520);
+  }
+
+  function blocks({ hundreds, tens, ones }) {
+    const unit = (w, h, color, grid) => svg(w + 2, h + 2,
+      rect(1, 1, w, h, color) + grid, '수 모형', w + 2).replace('width:100%', `width:${w + 2}px`);
+    const hundred = unit(50, 50, '#8ecbff', range(9).map(i => line(1 + (i + 1) * 5, 1, 1 + (i + 1) * 5, 51, '#2f6fed', .6) + line(1, 1 + (i + 1) * 5, 51, 1 + (i + 1) * 5, '#2f6fed', .6)).join(''));
+    const ten = unit(7, 50, '#8fdcae', range(9).map(i => line(1, 1 + (i + 1) * 5, 8, 1 + (i + 1) * 5, '#1d8a55', .8)).join(''));
+    const one = unit(7, 7, '#ffc94a', '');
+    const group = (n, piece) => `<div class="v-group">${range(n).map(() => piece).join('')}</div>`;
+    return `<div class="v-blocks">${group(hundreds, hundred)}${group(tens, ten)}${group(ones, one)}</div>`;
+  }
+
+  const placeTable = ({ digits, focus }) => `<table class="v-table"><tr>${['천', '백', '십', '일'].map(n => `<th>${n}</th>`).join('')}</tr>
+    <tr>${digits.map((d, i) => `<td class="${i === focus ? 'v-ask' : ''}">${d}</td>`).join('')}</tr></table>`;
+
+  const vertical = ({ a, b, op }) => `<div class="v-vertical"><div>${a}</div><div><span>${op}</span>${b}</div><div class="v-blank">?</div></div>`;
+
+  const groups = ({ size, count }) => `<div class="v-blocks">${range(count).map(() =>
+    `<div class="v-bag">${range(size).map(() => '<i></i>').join('')}</div>`).join('')}</div>`;
+
+  function board({ cells }) {
+    const pos = { '-11': [0, 0], '-10': [0, 1], '-9': [0, 2], '-1': [1, 0], 0: [1, 1], 1: [1, 2], 9: [2, 0], 10: [2, 1], 11: [2, 2] };
+    let body = '';
+    for (const c of cells) {
+      const [r, col] = pos[c.offset], x = 2 + col * 62, y = 2 + r * 52;
+      body += rect(x, y, 62, 52, c.ask ? '#ffe08a' : '#fff')
+        + text(x + 31, y + 34, c.ask ? '★' : c.value ?? '', 22, 'font-weight="700"');
+    }
+    return svg(190, 160, body, '수 배열표의 일부', 260);
+  }
+
+  const clues = ({ clues }) => `<ol class="v-clues">${clues.map(c => `<li>${c}</li>`).join('')}</ol>`;
+
+  function venn({ a, b, numbers, highlight = null }) {
+    const even = n => n % 2 === 0, limit = parseInt(b, 10);
+    const inA = n => even(n), inB = n => n > limit;
+    const slots = { 1: [94, 106], 2: [266, 106], 3: [180, 106], 4: [20, 196] };
+    let hlSvg = '';
+    if (highlight === 1) {
+      hlSvg = `<circle cx="138" cy="112" r="86" fill="#ffe08a" fill-opacity=".65" stroke="#f2a93b" stroke-width="3"/>`;
+    } else if (highlight === 2) {
+      hlSvg = `<circle cx="222" cy="112" r="86" fill="#ffe08a" fill-opacity=".65" stroke="#f2a93b" stroke-width="3"/>`;
+    } else if (highlight === 3) {
+      hlSvg = `<defs><clipPath id="vennClip"><circle cx="138" cy="112" r="88"/></clipPath></defs>
+        <circle cx="222" cy="112" r="88" clip-path="url(#vennClip)" fill="#ffe08a" fill-opacity=".85" stroke="#f2a93b" stroke-width="4"/>`;
+    } else if (highlight === 4) {
+      hlSvg = `<rect x="8" y="176" width="120" height="36" rx="8" fill="#ffe08a" fill-opacity=".75" stroke="#f2a93b" stroke-width="2.5"/>`;
+    }
+
+    let body = rect(2, 2, 356, 216, '#fff', '#7a869f', 'rx="10"')
+      + hlSvg
+      + `<circle cx="138" cy="112" r="88" fill="#2f6fed" fill-opacity=".13" stroke="#2f6fed" stroke-width="2"/>`
+      + `<circle cx="222" cy="112" r="88" fill="#e4572e" fill-opacity=".13" stroke="#e4572e" stroke-width="2"/>`
+      + text(90, 20, a, 14, 'font-weight="700"') + text(272, 20, b, 14, 'font-weight="700"');
+    if (!numbers.length) {
+      body += text(92, 118, '㉠', 24) + text(268, 118, '㉡', 24) + text(180, 118, '㉢', 24) + text(30, 200, '㉣', 24);
+    } else {
+      const count = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      for (const n of numbers) {
+        const r = inA(n) ? (inB(n) ? 3 : 1) : (inB(n) ? 2 : 4);
+        const i = count[r]++, [x, y] = slots[r];
+        const px = r === 4 ? x + i * 26 : x + (i % 2 ? 14 : -14) * (r === 3 ? 0.9 : 1);
+        const py = r === 4 ? y + 6 : y - 14 + Math.floor(i / 2) * 24;
+        const isTarget = highlight === r;
+        body += text(px, py, n, isTarget ? 18 : 15, isTarget ? 'font-weight="800" fill="#1d55c9"' : '');
+      }
+    }
+    return svg(360, 220, body, '두 가지 기준 벤다이어그램', 440);
+  }
+
+  const flow = ({ steps, result }) => `<div class="v-flow"><b>□</b>${steps.map(s => `<span>→ ${s} →</span><b>${s === steps[steps.length - 1] ? result : '○'}</b>`).join('')}</div>`;
+
+  function graph({ data }) {
+    const rows = 8, w = 64, h = 24;
+    let body = '';
+    for (let i = 0; i < rows; i++) {
+      body += text(18, 6 + (rows - i - 1) * h + 17, i + 1, 13);
+      data.forEach((d, j) => {
+        const x = 34 + j * w, y = 6 + (rows - i - 1) * h;
+        body += rect(x, y, w, h, '#fff', '#9aa5bd')
+          + (i < d.value ? `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="8" fill="none" stroke="#2f6fed" stroke-width="3"/>` : '');
+      });
+    }
+    data.forEach((d, j) => { body += text(34 + j * w + w / 2, 6 + rows * h + 20, d.name, 14, 'font-weight="700"'); });
+    body += text(18, 6 + rows * h + 20, '명', 12);
+    return `<div class="v-caption">좋아하는 과일별 학생 수</div>` + svg(296, 6 + rows * h + 30, body, '○ 그래프', 340);
+  }
+
+  const table = ({ data, total }) => `<table class="v-table"><tr><th>과일</th>${data.map(d => `<th>${d.name}</th>`).join('')}<th>합계</th></tr>
+    <tr><th>학생 수(명)</th>${data.map(d => d.value === null ? '<td class="v-ask">?</td>' : `<td>${d.value}</td>`).join('')}<td>${total}</td></tr></table>`;
+
+  const meter = () => `<div class="v-flow"><b>1m</b><span>=</span><b>100cm</b></div>`;
+  const none = () => '';
+
+  const map = { cubes, topview, clock, ruler, blocks, placeTable, vertical, groups, board, clues, venn, flow, graph, table, meter, none };
+  const render = (spec, opts) => (spec ? map[spec.kind](spec, opts) : '');
+
+  const css = `
+.v-caption{font-weight:700;margin-bottom:6px}
+.v-blocks{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-end}
+.v-group{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:flex-end;max-width:230px}
+.v-table{border-collapse:collapse;margin:auto;background:#fff}
+.v-table th,.v-table td{border:1.5px solid #7a869f;padding:8px 9px;min-width:34px;font-size:15px}
+.v-table th{background:#e8efff}
+.v-table .v-ask{background:#ffe08a;font-weight:800}
+.v-vertical{display:inline-block;font-size:36px;font-weight:800;text-align:right;min-width:110px;font-variant-numeric:tabular-nums}
+.v-vertical span{float:left}
+.v-blank{border-top:4px solid #1f2a44;color:#e4572e}
+.v-bag{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px;width:64px;min-height:54px;padding:6px;border:2px dashed #2f6fed;border-radius:16px;background:#fff}
+.v-bag i{width:14px;height:14px;border-radius:50%;background:#f2a93b}
+.v-clues{text-align:left;display:inline-block;margin:0;font-size:17px;line-height:1.9}
+.v-flow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:20px}
+.v-flow b{border:2px solid #2f6fed;background:#fff;border-radius:12px;padding:8px 14px}
+`;
+  return { render, css };
+})();
+
+/* ============================================================================
+ * 4. GardenCatalog: 별(⭐)과 보석(💎)으로 꾸미는 내 정원 아이템 카탈로그
+ * ============================================================================ */
+const GardenCatalog = [
+  { id: 'sprout',   name: '새싹',     icon: '🌱', currency: 'stars', price: 20 },
+  { id: 'tulip',    name: '튤립',     icon: '🌷', currency: 'stars', price: 30 },
+  { id: 'sunflower',name: '해바라기', icon: '🌻', currency: 'stars', price: 40 },
+  { id: 'appletree',name: '사과나무', icon: '🌳', currency: 'stars', price: 60 },
+  { id: 'puppy',    name: '강아지',   icon: '🐶', currency: 'stars', price: 80 },
+  { id: 'rabbit',   name: '토끼',     icon: '🐰', currency: 'stars', price: 80 },
+  { id: 'fountain', name: '무지개분수',icon: '⛲', currency: 'gems',  price: 2 },
+  { id: 'castle',   name: '황금성',   icon: '🏰', currency: 'gems',  price: 4 },
+  { id: 'rocket',   name: '탐험로켓', icon: '🚀', currency: 'gems',  price: 5 }
+];
+
+/* ============================================================================
+ * 5. Store: 전체 이벤트 로그(최대 15,000건), 보석/정원 상태, 안전 백업/복원
+ * ============================================================================ */
+const createStore = ({ engine, storage, now = () => new Date() }) => {
+  const KEY = 'mathquest-g2', VERSION = 2;
+  const AREA_IDS = Object.keys(engine.AREAS);
+  const RULES = {
+    stars: 10, retryStars: 5, freezePrice: 300, freezeMax: 2, freezeEvery: 7,
+    badges: [3, 7, 14, 30], queueMax: 50, eventsMax: 15000, dailyKeepDays: 365,
+    backupDays: 14, practiceSize: 5, placementScores: [30, 50, 70],
+    window: 20, minSample: 10,
+    value: { right: [60, 85, 100], wrong: [10, 25, 40] }
+  };
+
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => { const d = now(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const dayNo = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+  const dateOf = n => new Date(n * 86400000).toISOString().slice(0, 10);
+
+  const fresh = () => ({
+    schemaVersion: VERSION, createdAt: today(), placementDone: false,
+    scores: Object.fromEntries(AREA_IDS.map(a => [a, 50])),
+    base: Object.fromEntries(AREA_IDS.map(a => [a, 50])),
+    history: Object.fromEntries(AREA_IDS.map(a => [a, []])),
+    stars: 30, gems: 1, freezes: 1,
+    garden: Array(12).fill(null), // 4x3 정원 슬롯 (아이템 id 저장)
+    streak: { current: 0, best: 0, lastDate: null },
+    badges: [], reviewQueue: [], events: [], daily: {}, monthly: {},
+    sessions: {}, lastMissionDate: null, lastBackupAt: null
+  });
+
+  const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
+  const date = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const list = v => (Array.isArray(v) ? v : []);
+  const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const known = i => i && Object.hasOwn(engine.TYPES, i.type) && Number.isFinite(i.seed);
+  const item = i => ({ type: i.type, level: num(i.level, 1, 3, 1), seed: i.seed >>> 0 });
+  const tally = v => ({ n: num(v.n, 0, 1e7, 0), correct: num(v.correct, 0, 1e7, 0), stars: num(v.stars, 0, 1e9, 0) });
+  const rows = (v, pattern) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => pattern.test(k)).map(([k, r]) => [k, tally(obj(r))]));
+  const validGardenIds = new Set(GardenCatalog.map(g => g.id));
+
+  function normalize(raw) {
+    const s = fresh(), r = obj(raw);
+    s.createdAt = date(r.createdAt) || s.createdAt;
+    s.placementDone = r.placementDone === true;
+    for (const a of AREA_IDS) {
+      s.scores[a] = num(obj(r.scores)[a], 10, 100, 50);
+      s.base[a] = num(obj(r.base)[a], 10, 100, s.scores[a]);
+      s.history[a] = list(obj(r.history)[a]).filter(Number.isFinite).map(v => num(v, 10, 100, 50)).slice(-RULES.window);
+    }
+    s.stars = num(r.stars, 0, 1e9, 30);
+    s.gems = num(r.gems, 0, 1e6, 1);
+    s.freezes = num(r.freezes, 0, RULES.freezeMax, 1);
+    const gArr = list(r.garden);
+    s.garden = Array.from({ length: 12 }, (_, idx) => (validGardenIds.has(gArr[idx]) ? gArr[idx] : null));
+    const st = obj(r.streak);
+    s.streak = { current: num(st.current, 0, 1e5, 0), best: num(st.best, 0, 1e5, 0), lastDate: date(st.lastDate) };
+    s.badges = list(r.badges).filter(b => RULES.badges.includes(b));
+    s.reviewQueue = list(r.reviewQueue).filter(known).map(item).slice(-RULES.queueMax);
+
+    // v1(recent) -> v2(events) 마이그레이션 및 전체 로그 정규화
+    const rawEvents = list(r.events).length ? list(r.events) : list(r.recent);
+    s.events = rawEvents.filter(known).map(e => ({
+      type: e.type,
+      lv: num(e.lv ?? e.level, 1, 3, 1),
+      seed: e.seed >>> 0,
+      date: date(e.date) || today(),
+      mode: String(e.mode || 'daily'),
+      ok: (e.ok ?? e.correct) === true,
+      retry: (e.retry ?? e.retried) === true,
+      hint: e.hint === true
+    })).slice(-RULES.eventsMax);
+
+    s.daily = rows(r.daily, /^\d{4}-\d{2}-\d{2}$/);
+    s.monthly = rows(r.monthly, /^\d{4}-\d{2}$/);
+    s.lastMissionDate = date(r.lastMissionDate);
+    s.lastBackupAt = date(r.lastBackupAt);
+    for (const mode of ['placement', 'daily', 'practice']) {
+      const x = obj(obj(r.sessions)[mode]);
+      const items = list(x.items);
+      if (!items.length || !items.every(known)) continue;
+      s.sessions[mode] = {
+        mode, date: date(x.date), index: num(x.index, 0, items.length - 1, 0), tries: num(x.tries, 0, 1, 0),
+        hintUsed: x.hintUsed === true,
+        items: items.map(i => ({ ...item(i), review: i.review === true })),
+        results: list(x.results).map(v => ({ area: String(v.area), correct: v.correct === true, stars: num(v.stars, 0, 10, 0), gems: num(v.gems, 0, 5, 0) })),
+        before: Object.fromEntries(AREA_IDS.map(a => [a, num(obj(x.before)[a], 10, 100, 50)]))
+      };
+    }
+    return s;
+  }
+
+  let persistent = true, state;
+  function load() {
+    let text = null;
+    try { text = storage.getItem(KEY); } catch { persistent = false; }
+    if (!text) return fresh();
+    try { return normalize(JSON.parse(text)); }
+    catch { try { storage.setItem(KEY + '-broken', text); } catch {} return fresh(); }
+  }
+  function compact() {
+    const limit = dayNo(today()) - RULES.dailyKeepDays;
+    for (const [d, r] of Object.entries(state.daily)) {
+      if (dayNo(d) >= limit) continue;
+      const m = state.monthly[d.slice(0, 7)] || (state.monthly[d.slice(0, 7)] = { n: 0, correct: 0, stars: 0 });
+      m.n += r.n; m.correct += r.correct; m.stars += r.stars;
+      delete state.daily[d];
+    }
+    if (state.events.length > RULES.eventsMax) {
+      state.events = state.events.slice(-RULES.eventsMax);
+    }
+  }
+  function save() {
+    compact();
+    for (const keep of [RULES.eventsMax, 5000, 1000, 0]) {
+      if (keep < state.events.length) state.events = keep ? state.events.slice(-keep) : [];
+      try { storage.setItem(KEY, JSON.stringify(state)); persistent = true; return true; }
+      catch { persistent = false; }
+    }
+    return false;
+  }
+
+  function settle() {
+    const st = state.streak, t = today();
+    if (!st.lastDate || !st.current) return { used: 0, broken: false };
+    const missed = dayNo(t) - dayNo(st.lastDate) - 1;
+    if (missed <= 0) return { used: 0, broken: false };
+    let result;
+    if (state.freezes >= missed) {
+      state.freezes -= missed;
+      st.lastDate = dateOf(dayNo(t) - 1);
+      result = { used: missed, broken: false };
+    } else {
+      st.current = 0;
+      result = { used: 0, broken: true };
+    }
+    save();
+    return result;
+  }
+
+  function extendStreak() {
+    const st = state.streak, t = today(), none = { extended: false, newBadges: [], freezeGained: false, gemsGained: 0 };
+    if (st.lastDate && dayNo(t) <= dayNo(st.lastDate)) return none;
+    st.current += 1;
+    st.lastDate = t;
+    st.best = Math.max(st.best, st.current);
+    const newBadges = RULES.badges.filter(b => st.current >= b && !state.badges.includes(b));
+    state.badges.push(...newBadges);
+    const gemsGained = newBadges.length ? newBadges.length * 2 : (st.current % 3 === 0 ? 1 : 0);
+    state.gems += gemsGained;
+    const freezeGained = st.current % RULES.freezeEvery === 0 && state.freezes < RULES.freezeMax;
+    if (freezeGained) state.freezes += 1;
+    return { extended: true, newBadges, freezeGained, gemsGained };
+  }
+
+  function buyFreeze() {
+    if (state.freezes >= RULES.freezeMax) return { ok: false, reason: 'max' };
+    if (state.stars < RULES.freezePrice) return { ok: false, reason: 'stars' };
+    state.stars -= RULES.freezePrice; state.freezes += 1; save();
+    return { ok: true };
+  }
+
+  // 정원 아이템 구매 및 배치
+  function placeGardenItem(slotIdx, itemId) {
+    if (slotIdx < 0 || slotIdx >= 12) return { ok: false, reason: 'invalid' };
+    const item = GardenCatalog.find(g => g.id === itemId);
+    if (!item) return { ok: false, reason: 'not-found' };
+    if (item.currency === 'stars') {
+      if (state.stars < item.price) return { ok: false, reason: 'stars' };
+      state.stars -= item.price;
+    } else {
+      if (state.gems < item.price) return { ok: false, reason: 'gems' };
+      state.gems -= item.price;
+    }
+    state.garden[slotIdx] = item.id;
+    save();
+    return { ok: true, item };
+  }
+
+  function removeGardenItem(slotIdx) {
+    if (slotIdx < 0 || slotIdx >= 12 || !state.garden[slotIdx]) return false;
+    state.garden[slotIdx] = null;
+    save();
+    return true;
+  }
+
+  const shuffle = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+  const spec = (type, level, review = false) => ({ type, level, seed: engine.newSeed(), review });
+  const fromArea = (area, count, level) => {
+    const types = shuffle(engine.typesOf(area));
+    return Array.from({ length: count }, (_, i) => spec(types[i % types.length], level));
+  };
+  const weakest = () => shuffle(AREA_IDS).sort((a, b) => state.scores[a] - state.scores[b])[0];
+
+  function build(mode, area) {
+    if (mode === 'placement') {
+      return shuffle(AREA_IDS).flatMap(a => (a === 'solve' ? [shuffle(engine.typesOf(a).filter(t => t !== 'story'))[0], 'story']
+        : shuffle(engine.typesOf(a)).slice(0, 2)).map((t, i) => spec(t, i + 1)));
+    }
+    if (mode === 'practice') return fromArea(area, RULES.practiceSize, engine.levelFor(state.scores[area]));
+    const weak = weakest();
+    const main = [
+      ...fromArea(weak, 5, engine.levelFor(state.scores[weak])),
+      ...AREA_IDS.filter(a => a !== weak).flatMap(a => fromArea(a, 1, engine.levelFor(state.scores[a])))
+    ];
+    if (!main.some(q => q.type === 'story')) {
+      main[main.findIndex(q => engine.TYPES[q.type].area === 'solve')] = spec('story', engine.levelFor(state.scores.solve));
+    }
+    const extra = state.reviewQueue.slice(0, 2).map(q => spec(q.type, q.level, true));
+    const challenge = shuffle(Object.keys(engine.TYPES));
+    while (extra.length < 2) extra.push(spec(challenge.pop(), 3));
+    return [...shuffle(main), ...extra];
+  }
+
+  function start(mode, area) {
+    const t = today(), old = state.sessions[mode];
+    const resumable = old && (mode === 'placement' || (old.date === t && (mode === 'daily' || engine.TYPES[old.items[0].type].area === area)));
+    if (!resumable) {
+      state.sessions[mode] = { mode, date: t, index: 0, tries: 0, hintUsed: false, items: build(mode, area), results: [], before: { ...state.scores } };
+      save();
+    }
+    return current(mode);
+  }
+
+  function markHint(mode) {
+    const s = state.sessions[mode];
+    if (s) { s.hintUsed = true; save(); }
+  }
+
+  function current(mode) {
+    const s = state.sessions[mode];
+    if (!s) return null;
+    const it = s.items[s.index];
+    return { question: engine.generate(it.type, it.level, it.seed), number: s.index + 1, total: s.items.length, review: it.review, retry: s.tries === 1 };
+  }
+
+  function score(area, level, correct) {
+    const prev = state.scores[area], v = RULES.value[correct ? 'right' : 'wrong'][level - 1];
+    const h = state.history[area];
+    h.push(correct ? Math.max(v, prev) : Math.min(v, prev));
+    if (h.length > RULES.window) h.shift();
+    const virtual = Math.max(0, RULES.minSample - h.length);
+    const mean = Math.round((h.reduce((s, x) => s + x, 0) + state.base[area] * virtual) / (h.length + virtual));
+    state.scores[area] = correct ? Math.max(prev, mean) : Math.min(prev, mean);
+  }
+
+  const queueKey = q => q.type + ':' + q.level;
+  function updateQueue(it, correct) {
+    const others = state.reviewQueue.filter(q => queueKey(q) !== queueKey(it));
+    if (correct && !it.review) return;
+    state.reviewQueue = (correct ? others : [...others, item(it)]).slice(-RULES.queueMax);
+  }
+
+  function answer(mode, input) {
+    const s = state.sessions[mode];
+    if (!s) return null;
+    const it = s.items[s.index], q = engine.generate(it.type, it.level, it.seed);
+    const check = engine.diagnose(q, input), first = s.tries === 0;
+
+    if (first) {
+      if (mode !== 'placement') score(q.area, q.level, check.correct);
+      updateQueue(it, check.correct);
+      if (!check.correct && mode !== 'placement') {
+        s.tries = 1; save();
+        return { correct: false, retry: true, message: check.message, hint: q.hint };
+      }
+    }
+
+    const correct = first && check.correct;
+    const stars = check.correct ? (first ? RULES.stars : RULES.retryStars) : 0;
+    const gems = (check.correct && first && it.level === 3 && mode !== 'placement') ? 1 : 0;
+    const t = today();
+    state.stars += stars;
+    state.gems += gems;
+    s.results.push({ area: q.area, correct, stars, gems });
+    state.events.push({
+      type: it.type, lv: it.level, seed: it.seed, date: t, mode,
+      ok: check.correct, retry: !first, hint: s.hintUsed === true
+    });
+    const row = state.daily[t] || (state.daily[t] = { n: 0, correct: 0, stars: 0 });
+    row.n += 1; row.correct += correct ? 1 : 0; row.stars += stars;
+
+    const out = { correct: check.correct, retry: false, stars, gems, explain: q.explain, explainVisual: q.explainVisual, message: check.correct ? null : check.message };
+    s.tries = 0; s.hintUsed = false;
+    if (s.index + 1 < s.items.length) s.index += 1;
+    else out.summary = finish(s);
+    save();
+    return out;
+  }
+
+  function finish(s) {
+    const byArea = {};
+    for (const r of s.results) {
+      const a = byArea[r.area] || (byArea[r.area] = { correct: 0, total: 0 });
+      a.total += 1; a.correct += r.correct ? 1 : 0;
+    }
+    let streak = null;
+    if (s.mode === 'placement') {
+      for (const a of AREA_IDS) {
+        state.scores[a] = state.base[a] = RULES.placementScores[byArea[a]?.correct ?? 0];
+        state.history[a] = [];
+      }
+      state.placementDone = true;
+    }
+    if (s.mode === 'daily') {
+      streak = extendStreak();
+      state.lastMissionDate = today();
+      state.stars += 20; // 미션 완주 보너스 별 20개
+    }
+    delete state.sessions[s.mode];
+    return {
+      mode: s.mode, byArea, streak,
+      stars: s.results.reduce((n, r) => n + r.stars, 0) + (s.mode === 'daily' ? 20 : 0),
+      gems: s.results.reduce((n, r) => n + r.gems, 0) + (streak?.gemsGained || 0),
+      scores: Object.fromEntries(AREA_IDS.map(a => [a, { now: state.scores[a], delta: s.mode === 'placement' ? null : state.scores[a] - s.before[a] }]))
+    };
+  }
+
+  /* ---------- 원자적 백업 & 복원 보호 (v2.0 P0) ---------- */
+  function exportData() {
+    state.lastBackupAt = today(); save();
+    return JSON.stringify({ app: KEY, appVersion: '2.0', exportedAt: new Date().toISOString(), ...state });
+  }
+  function importData(text) {
+    let raw;
+    try { raw = JSON.parse(text); } catch { return { ok: false, reason: 'JSON 형식의 백업 파일이 아니에요.' }; }
+    if (!raw || raw.app !== KEY || ![1, 2].includes(raw.schemaVersion ?? raw.version)) {
+      return { ok: false, reason: '매쓰탐험대 G2 백업 파일이 아니에요.' };
+    }
+    // 복원 실패 시 기존 데이터를 살리기 위한 임시 스냅샷
+    const snapshot = JSON.stringify(state);
+    try {
+      const nextState = normalize(raw);
+      state = nextState;
+      if (!save()) throw new Error('저장 공간이 부족해요.');
+      return { ok: true, count: state.events.length };
+    } catch (e) {
+      state = normalize(JSON.parse(snapshot));
+      save();
+      return { ok: false, reason: '데이터 검증에 실패해 기존 기록을 안전하게 유지했어요.' };
+    }
+  }
+  const reset = () => { state = fresh(); save(); };
+  const needsBackup = () => Object.keys(state.daily).length > 0 && dayNo(today()) - dayNo(state.lastBackupAt || state.createdAt) >= RULES.backupDays;
+
+  state = load();
+  const opened = settle();
+
+  return {
+    RULES, opened, settle, start, current, answer, markHint, buyFreeze, placeGardenItem, removeGardenItem,
+    exportData, importData, reset, needsBackup,
+    get state() { return state; },
+    get persistent() { return persistent; },
+    missionDoneToday: () => state.lastMissionDate === today(),
+    weakest
+  };
+};
+
+/* ============================================================================
+ * 6. Memo: 손글씨 연습장 (한 손가락 터치 필터링)
+ * ============================================================================ */
+function createMemo(el, eraserIcon) {
+  'use strict';
+  el.innerHTML = `<div class="memo-bar"><b>✏️ 메모</b><button data-memo="undo">↩️ 되돌리기</button><button data-memo="clear">${eraserIcon} 모두</button><button data-memo="close" aria-label="메모 닫기">✕</button></div><canvas aria-label="숫자를 쓰는 메모판"></canvas>`;
+  const canvas = el.querySelector('canvas'), g = canvas.getContext('2d');
+  let strokes = [], active = null, open = matchMedia('(min-width: 760px)').matches, visible = false, close = () => {};
+
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1;
+    if (!w || !h) return;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineCap = g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#1f2a44';
+    for (const s of strokes) {
+      g.beginPath(); g.moveTo(...s[0]);
+      for (const p of s.length > 1 ? s.slice(1) : s) g.lineTo(...p);
+      g.stroke();
+    }
+  }
+  const point = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left - canvas.clientLeft, e.clientY - r.top - canvas.clientTop]; };
+  canvas.addEventListener('pointerdown', e => {
+    if (active !== null) return;
+    active = e.pointerId; canvas.setPointerCapture(active);
+    strokes.push([point(e)]); draw();
+  });
+  canvas.addEventListener('pointermove', e => { if (e.pointerId === active) { strokes[strokes.length - 1].push(point(e)); draw(); } });
+  const end = e => { if (e.pointerId === active) active = null; };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => {
+    const act = e.target.closest('button')?.dataset.memo;
+    if (!act) return;
+    Sound.click();
+    if (act === 'undo') strokes.pop();
+    if (act === 'clear') strokes = [];
+    if (act === 'close') return close();
+    draw();
+  });
+  addEventListener('resize', draw);
+
+  function apply() {
+    el.hidden = !(visible && open);
+    document.body.classList.toggle('memo-open', visible && open);
+    draw();
+  }
+  return {
+    get open() { return open; },
+    toggle() { open = !open; apply(); },
+    show(v) { visible = v; apply(); },
+    clear() { strokes = []; active = null; draw(); },
+    onClose(fn) { close = fn; }
+  };
+}
+
+document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
+
+/* ============================================================================
+ * 7. App UI & Controller: 홈, 퀴즈, 정원 꾸미기, 결과, 관찰 기반 부모 리포트
+ * ============================================================================ */
+(() => {
+  'use strict';
+  const E = QuestionEngine, A = E.AREAS, IDS = Object.keys(A);
+  const store = createStore({
+    engine: E,
+    storage: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }
+  });
+  const app = document.getElementById('app');
+  const ICON = { calc: '🔢', space: '🧊', logic: '🧩', solve: '💡' };
+  const TIPS = {
+    calc: '동전이나 블록 10개를 하나로 바꾸는 놀이로 받아올림·받아내림을 눈으로 보여 주세요. 구구단은 순서대로보다 거꾸로, 건너뛰며 물어보면 좋아요.',
+    space: '블록을 쌓고 "아래에 몇 개가 숨어 있을까?" 물어보세요. 집 시계를 함께 읽고, 물건 길이를 0이 아닌 눈금에서부터 재 보세요.',
+    logic: '달력에서 오른쪽, 아래, 대각선으로 갈 때 수가 어떻게 변하는지 찾아보세요. 스무고개 놀이를 하며 "왜 그 수는 안 될까?"를 말하게 해 주세요.',
+    solve: '문제를 그림이나 화살표로 먼저 나타내게 해 주세요. "모두"와 "차이"를 말로 설명하고, 키와 가구 길이를 m와 cm로 바꿔 말해 보세요.'
+  };
+
+  const ERASER = '<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><g transform="rotate(-40 16 15)"><rect x="5" y="9" width="22" height="12" rx="3" fill="#ff8fab" stroke="#1f2a44" stroke-width="2"/><path d="M14 9h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H14z" fill="#6ea8ff" stroke="#1f2a44" stroke-width="2"/></g><path d="M7 29h19" stroke="#1f2a44" stroke-width="2" stroke-linecap="round"/></svg>';
+  const memo = createMemo(document.getElementById('memo'), ERASER);
+  let memoKey = '';
+
+  let view = 'home', mode = null, area = null, question = null, input = '', feedback = null;
+  let hint = false, xray = false, notice = '', summary = null;
+  let selectedGardenItem = GardenCatalog[0].id, bounceSlot = -1;
+  let reportDays = 7;
+  let largeText = false;
+  try {
+    largeText = localStorage.getItem('mathquest-g2-large') === '1';
+    document.body.classList.toggle('large-text', largeText);
+  } catch {}
+
+  const note = o => {
+    if (o.used) notice = `🛡️ 얼음 방패 ${o.used}개가 연속 기록을 지켜 줬어요!`;
+    if (o.broken) notice = '🔥 연속 기록이 쉬어 갔어요. 오늘부터 다시 시작해요!';
+  };
+
+  // 숫자 및 핵심 관계어 강조
+  const hl = text => text
+    .replace(/(<[^>]+>)|(\d+)/g, (m, tag, num) => tag || `<b class="hl">${num}</b>`)
+    .replace(/(모두|차이|더 많이|남은|거꾸로|짝수|홀수)/g, '<span class="rel">$1</span>');
+
+  const level = id => E.levelFor(store.state.scores[id]);
+  const lowest = () => IDS.reduce((a, b) => (store.state.scores[b] < store.state.scores[a] ? b : a));
+  const topControls = () => `
+    <button class="icon-btn" data-act="font" aria-label="글자 크기 바꾸기">${largeText ? '가' : '가+'}</button>
+    <button class="icon-btn" data-act="sound" aria-label="${Sound.muted ? '소리 켜기' : '소리 끄기'}">${Sound.muted ? '🔇' : '🔊'}</button>`;
+
+  /* ---------- 화면 이동 ---------- */
+  function go(next) {
+    if (next !== 'home' && view === 'home') history.pushState({ sub: true }, '');
+    view = next; render(); window.scrollTo(0, 0);
+  }
+  function goHome() {
+    if (history.state?.sub) history.back();
+    else go('home');
+  }
+  addEventListener('popstate', () => { view = 'home'; render(); });
+
+  function begin(m, a) {
+    mode = m; area = a || null;
+    store.start(mode, a);
+    nextQuestion();
+  }
+  function nextQuestion() {
+    const c = store.current(mode);
+    question = c; input = ''; hint = false; xray = false;
+    feedback = c.retry ? { type: 'info', text: `지난번에 풀던 문제예요. 💡 ${c.question.hint}` } : null;
+    go('quiz');
+  }
+
+  /* ---------- 1. 홈 대시보드 ---------- */
+  function homeView() {
+    const s = store.state, done = store.missionDoneToday(), weak = lowest();
+    const half = s.sessions.daily && s.sessions.daily.index + s.sessions.daily.tries > 0 && !done;
+    const gardenCount = s.garden.filter(Boolean).length;
+    return `<div class="stack">
+      <div class="top">
+        <h1>🧭 매쓰탐험대</h1>
+        <div class="top-group">${topControls()}<button data-go="parent">👪 부모</button></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>🔥 ${s.streak.current}</b><small>연속 탐험</small></div>
+        <div class="stat"><b>⭐ ${s.stars}</b><small>모은 별</small></div>
+        <div class="stat"><b>💎 ${s.gems}</b><small>보석</small></div>
+        <div class="stat"><b>🛡️ ${s.freezes}</b><small>얼음 방패</small></div>
+      </div>
+      ${notice ? `<div class="notice">${notice}</div>` : ''}
+      ${store.persistent ? '' : '<div class="notice">⚠️ 지금은 기록이 저장되지 않아요. 어른에게 알려 주세요.</div>'}
+      ${store.needsBackup() ? '<div class="notice">💾 백업한 지 오래됐어요. 👪 부모 화면에서 저장해 주세요.</div>' : ''}
+      ${s.placementDone ? `
+        <div class="card">
+          <canvas id="radar" role="img" aria-label="${IDS.map(a => `${A[a]} ${s.scores[a]}점`).join(', ')}"></canvas>
+          <p>${s.scores[weak] >= 85 ? '🌟 모든 영역이 고르게 튼튼해요!' : `${ICON[weak]} 오늘은 <b>${A[weak]}</b> 탐험을 함께 연습해요.`}</p>
+        </div>
+        <button class="primary" data-start="daily">${done ? '✅ 오늘 미션 완료! 한 번 더 탐험하기' : half ? '🚀 미션 이어서 하기' : '🚀 오늘의 미션 시작 (10문제)'}</button>
+        <button data-go="garden" style="background:#f0fdf4;border-color:#74c665;color:#166534;font-size:18px">🌻 내 정원 꾸미기 (${gardenCount}/12칸 채움)</button>
+        <h2>자유 훈련</h2>
+        <div class="grid2">${IDS.map(a => `<button class="area" data-practice="${a}"><i>${ICON[a]}</i>${A[a]}<small>5문제 · ${getMasteryLabel(a).label}</small></button>`).join('')}</div>
+        <div class="card stack">
+          <p>🏅 ${s.badges.length ? s.badges.map(b => `${b}일 뱃지`).join(' · ') : '3일 연속 미션을 하면 첫 뱃지와 보석을 받아요'}</p>
+          <button data-act="buy" ${s.freezes >= store.RULES.freezeMax || s.stars < store.RULES.freezePrice ? 'disabled' : ''}>🛡️ 얼음 방패 바꾸기 (⭐${store.RULES.freezePrice})</button>
+        </div>`
+      : `<div class="card stack">
+          <h2>탐험을 시작해 볼까요?</h2>
+          <p>8문제를 풀면 나의 탐험 지도가 만들어져요.<br>틀려도 괜찮으니 편하게 풀어 봐요!</p>
+          <button class="primary" data-start="placement">첫 탐험 시작</button>
+        </div>`}
+    </div>`;
+  }
+
+  function drawRadar() {
+    const c = document.getElementById('radar');
+    if (!c) return;
+    const dpr = devicePixelRatio || 1, W = 360, H = 300, cx = 180, cy = 150, R = 96;
+    c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    const point = (i, r) => [cx + r * Math.sin(i * Math.PI / 2), cy - r * Math.cos(i * Math.PI / 2)];
+    const shape = radii => { g.beginPath(); radii.forEach((r, i) => g[i ? 'lineTo' : 'moveTo'](...point(i, r))); g.closePath(); };
+    g.strokeStyle = '#c5d3f3'; g.lineWidth = 1;
+    for (const k of [.25, .5, .75, 1]) { shape(IDS.map(() => R * k)); g.stroke(); }
+    IDS.forEach((_, i) => { g.beginPath(); g.moveTo(cx, cy); g.lineTo(...point(i, R)); g.stroke(); });
+    const radii = IDS.map(a => R * store.state.scores[a] / 100);
+    shape(radii); g.fillStyle = 'rgba(47,111,237,.22)'; g.fill(); g.strokeStyle = '#2f6fed'; g.lineWidth = 3; g.stroke();
+    radii.forEach((r, i) => { g.beginPath(); g.arc(...point(i, r), 5, 0, Math.PI * 2); g.fillStyle = '#2f6fed'; g.fill(); });
+    const labels = [[cx, 20, 'center'], [cx + R + 10, cy, 'left'], [cx, cy + R + 24, 'center'], [cx - R - 10, cy, 'right']];
+    g.textBaseline = 'middle';
+    IDS.forEach((a, i) => {
+      const [x, y, align] = labels[i], side = align !== 'center';
+      g.textAlign = align; g.fillStyle = '#1f2a44'; g.font = '700 14px system-ui,sans-serif';
+      const lines = side ? [A[a].split(' ')[0], A[a].split(' ').slice(1).join(' '), `${store.state.scores[a]}점`] : [`${A[a]} ${store.state.scores[a]}점`];
+      lines.forEach((t, k) => g.fillText(t, x, y + (k - (lines.length - 1) / 2) * 18));
+    });
+  }
+
+  /* ---------- 2. 내 정원 꾸미기 화면 (Garden View) ---------- */
+  function gardenView() {
+    const s = store.state;
+    const catMap = Object.fromEntries(GardenCatalog.map(g => [g.id, g]));
+    const curItem = catMap[selectedGardenItem] || GardenCatalog[0];
+    return `<div class="stack">
+      <div class="top">
+        <button data-act="home">🏠 홈</button>
+        <h2>🌻 나의 탐험 정원</h2>
+        <div class="top-group"><span class="tag">⭐${s.stars}</span><span class="tag">💎${s.gems}</span></div>
+      </div>
+      ${notice ? `<div class="notice">${notice}</div>` : ''}
+      <div class="card">
+        <p class="muted">아래 상점에서 꾸밀 것을 고른 뒤, 빈 잔디밭을 터치해 심어 보세요!<br>(이미 심은 칸을 누르면 흔들리며 인사해요)</p>
+        <div class="garden-board">
+          ${s.garden.map((id, idx) => {
+            const it = id ? catMap[id] : null;
+            return `<button type="button" class="garden-plot ${it ? 'filled' : ''} ${bounceSlot === idx ? 'bounce' : ''}" data-plot="${idx}" aria-label="${it ? it.name : '빈 잔디밭'}">
+              ${it ? it.icon : '<span style="font-size:16px;color:#74c665">+</span>'}
+            </button>`;
+          }).join('')}
+        </div>
+        <p class="muted">선택됨: <b>${curItem.icon} ${curItem.name}</b> (${curItem.currency === 'stars' ? '⭐' + curItem.price : '💎' + curItem.price})</p>
+      </div>
+      <h3>정원 상점</h3>
+      <div class="shop-grid">
+        ${GardenCatalog.map(it => {
+          const canAfford = it.currency === 'stars' ? s.stars >= it.price : s.gems >= it.price;
+          return `<button type="button" class="shop-item ${selectedGardenItem === it.id ? 'selected' : ''}" data-shop="${it.id}">
+            <span>${it.icon}</span>
+            <b>${it.name}</b>
+            <small style="color:${canAfford ? '#1d55c9' : '#c2451f'}">${it.currency === 'stars' ? '⭐ ' + it.price : '💎 ' + it.price}</small>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  /* ---------- 3. 문제 풀이 화면 ---------- */
+  function quizView() {
+    const c = question, q = c.question, locked = feedback && feedback.type !== 'info';
+    const solved = c.number - (locked && feedback.type !== 'retry' ? 0 : 1);
+    return `<div class="stack quiz">
+      <div class="top">
+        <button class="icon-btn" data-act="home" aria-label="홈으로">🏠</button>
+        <b>${c.number} / ${c.total}</b>
+        <div class="top-group">
+          ${topControls()}
+          <button data-act="memo" aria-pressed="${memo.open}">✏️ 메모</button>
+          <button data-act="hint" ${locked || mode === 'placement' ? 'disabled' : ''}>💡 힌트</button>
+        </div>
+      </div>
+      <div class="progress"><div style="width:${solved / c.total * 100}%"></div></div>
+      <div class="card">
+        <span class="tag">${ICON[q.area]} ${A[q.area]}${c.review ? ' · 🔁 다시 도전' : ''}${q.level === 3 && mode !== 'placement' ? ' · 💎 도전' : ''}</span>
+        <div class="vis">${Visuals.render(q.visual, { xray })}</div>
+        <p class="prompt">${hl(q.prompt)}</p>
+        ${q.target ? `<div class="target-box">🎯 구하는 것: ${q.target}</div>` : ''}
+      </div>
+      ${hint && !locked ? `<div class="notice">💡 ${q.hint}</div>` : ''}
+      ${feedback?.type === 'info' ? `<div class="notice">${feedback.text}</div>` : ''}
+      ${locked ? feedbackView() : answerView(q)}
+    </div>`;
+  }
+
+  function answerView(q) {
+    if (q.answerType === 'choice') {
+      return `<div class="choices">${q.choices.map(x => `<button data-v="${x.value}">${x.label}</button>`).join('')}</div>`;
+    }
+    return `<div>
+      <div class="screen" aria-live="polite"><span id="typed">${input || '&nbsp;'}</span><small>${q.unit}</small></div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-key="${n}">${n}</button>`).join('')}
+        <button class="del" data-key="del">${ERASER} 지우기</button><button class="ok" data-key="ok">확인</button></div>
+    </div>`;
+  }
+
+  function feedbackView() {
+    const f = feedback;
+    if (f.type === 'retry') {
+      return `<div class="feedback" role="status"><div class="big">🤔</div><p>${f.message}</p><p>💡 ${f.hint}</p>
+        <button class="primary" data-act="again">한 번 더 해 볼래요</button></div>`;
+    }
+    const next = `<button class="primary" data-act="next">${f.summary ? '결과 보기' : '다음 문제'}</button>`;
+    if (mode === 'placement') return `<div class="feedback good" role="status"><div class="big">📍</div><p>답을 적어 두었어요!</p>${next}</div>`;
+    if (f.correct) {
+      return `<div class="feedback good" role="status">
+        <div class="big">🎉</div>
+        <h2>${['딩동댕! 정답이에요!', '멋져요! 정확해요!', '대단해요! 잘 찾았어요!'][question.number % 3]} ⭐+${f.stars}${f.gems ? ` 💎+${f.gems}` : ''}</h2>
+        <p>${f.explain}</p>${next}
+      </div>`;
+    }
+    return `<div class="feedback" role="status"><div class="big">📘</div><p>${f.message}</p><p>${f.explain}</p>
+      <div class="vis">${Visuals.render(f.explainVisual)}</div>${next}</div>`;
+  }
+
+  function submit(value) {
+    if (value === '' || (feedback && feedback.type !== 'info')) return;
+    const r = store.answer(mode, value);
+    if (!r) return goHome();
+    feedback = r.retry ? { type: 'retry', ...r } : { type: 'done', ...r };
+    render();
+    if (mode === 'placement') {
+      Sound.click();
+    } else if (r.correct) {
+      Sound.dingDongDaeng();
+      confetti(14);
+      fireworks();
+    } else if (r.retry) {
+      Sound.retry();
+    } else {
+      Sound.wrong();
+    }
+    document.querySelector('.feedback').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function press(key) {
+    if (view !== 'quiz' || question.question.answerType !== 'keypad' || (feedback && feedback.type !== 'info')) return;
+    Sound.click();
+    if (key === 'ok') return submit(input);
+    if (key === 'del') input = input.slice(0, -1);
+    else if (input.length < 4) input = input === '0' ? key : input + key;
+    document.getElementById('typed').innerHTML = input || '&nbsp;';
+  }
+
+  function confetti(count) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'confetti';
+      el.textContent = ['⭐', '✨', '🎉', '🎈', '💎'][i % 5];
+      el.style.left = Math.random() * 94 + 'vw';
+      el.style.animationDelay = Math.random() * .4 + 's';
+      el.onanimationend = () => el.remove();
+      document.body.append(el);
+    }
+  }
+
+  function fireworks() {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight * 0.42;
+    const icons = ['✨', '⭐', '🌟', '💫', '🎊'];
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const dist = 70 + Math.random() * 70;
+      const el = document.createElement('span');
+      el.className = 'burst';
+      el.textContent = icons[i % icons.length];
+      el.style.left = cx + 'px';
+      el.style.top = cy + 'px';
+      el.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      el.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      el.onanimationend = () => el.remove();
+      document.body.append(el);
+    }
+  }
+
+  /* ---------- 4. 결과 화면 ---------- */
+  function resultView() {
+    const s = summary, k = s.streak;
+    return `<div class="stack">
+      <div class="card stack">
+        <h1>${s.mode === 'placement' ? '🗺️ 나의 탐험 지도 완성!' : s.mode === 'daily' ? '🏆 오늘의 미션 완료!' : '💪 자유 훈련 완료!'}</h1>
+        <h2>⭐ ${s.stars}개${s.gems ? ` · 💎 ${s.gems}개` : ''}를 모았어요!</h2>
+        ${k?.extended ? `<p class="prompt">🔥 ${store.state.streak.current}일 연속 탐험 성공!</p>` : ''}
+        ${k?.freezeGained ? '<p>🛡️ 7일 연속 보상으로 얼음 방패를 받았어요!</p>' : ''}
+        ${k?.newBadges.length ? `<p>🏅 ${k.newBadges.join(', ')}일 탐험대 뱃지를 열었어요!</p>` : ''}
+      </div>
+      <div class="card"><table class="sheet"><tr><th class="left">영역</th><th>바로 맞힘</th><th>숙달 상태</th></tr>
+        ${IDS.filter(a => s.mode !== 'practice' || s.byArea[a]).map(a => {
+          const b = s.byArea[a], v = s.scores[a], m = getMasteryLabel(a);
+          return `<tr><th class="left">${ICON[a]} ${A[a]}</th><td>${b ? Math.round(b.correct / b.total * 100) + '% (' + b.correct + '/' + b.total + ')' : '-'}</td>
+            <td><span class="badge-pill ${m.cls}">${m.label}</span> ${v.delta ? `<span class="${v.delta > 0 ? 'up' : 'down'}">${v.delta > 0 ? '+' + v.delta : v.delta}</span>` : ''}</td></tr>`;
+        }).join('')}</table></div>
+      <button class="primary" data-go="garden">🌻 모은 별로 정원 꾸미러 가기</button>
+      <button data-act="home">탐험 본부로</button>
+    </div>`;
+  }
+
+  /* ---------- 5. 관찰 기반 숙달도 & 부모 리포트 (v2.0 P1) ---------- */
+  function getMasteryLabel(areaId) {
+    const rows = store.state.events.filter(e => e.mode !== 'placement' && E.TYPES[e.type]?.area === areaId);
+    if (rows.length < 4) return { label: `관찰 중 (${rows.length}문제)`, cls: 'obs' };
+    const rate = rows.slice(-15).filter(r => r.ok && !r.retry).length / Math.min(rows.length, 15);
+    if (rate >= 0.85) return { label: '안정적 해결', cls: 'ok' };
+    if (rate >= 0.65) return { label: '익숙해지는 중', cls: '' };
+    return { label: '연습 중', cls: '' };
+  }
+
+  function parentView() {
+    const s = store.state;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - reportDays);
+    const cutoffStr = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+
+    const periodEvents = s.events.filter(e => e.date >= cutoffStr && e.mode !== 'placement');
+    const firstTryOk = periodEvents.filter(e => e.ok && !e.retry).length;
+    const hintCount = periodEvents.filter(e => e.hint).length;
+    const activeDays = new Set(periodEvents.map(e => e.date)).size;
+
+    const rate = rows => (rows.length ? Math.round(rows.filter(r => r.ok && !r.retry).length / rows.length * 100) : null);
+
+    const info = id => {
+      const rows = periodEvents.filter(r => E.TYPES[r.type]?.area === id);
+      const m = getMasteryLabel(id);
+      const weakType = E.typesOf(id).map(t => ({ t, rows: rows.filter(r => r.type === t) }))
+        .filter(x => x.rows.length >= 2 && rate(x.rows) < 80).sort((a, b) => rate(a.rows) - rate(b.rows))[0];
+      return `<div class="card left stack">
+        <div class="top">
+          <h3>${ICON[id]} ${A[id]} (난이도 ${level(id)})</h3>
+          <span class="badge-pill ${m.cls}">${m.label}</span>
+        </div>
+        <p>${rows.length ? `최근 ${reportDays}일간 ${rows.length}문제 풀이 · 첫 시도 정답률 <b>${rate(rows)}%</b>` : `최근 ${reportDays}일간 풀이 기록이 아직 적어요 (관찰 중).`}
+        ${weakType ? `<br>📌 <b>집중 연습 필요 유형:</b> ${E.TYPES[weakType.t].name} (첫 시도 ${rate(weakType.rows)}%)` : ''}</p>
+        <p class="muted">🏠 <b>가정 지도 팁:</b> ${TIPS[id]}</p>
+      </div>`;
+    };
+
+    const days = Object.entries(s.daily).sort(([a], [b]) => b.localeCompare(a)).slice(0, 7);
+    return `<div class="stack">
+      <div class="top"><button data-act="home">🏠 홈</button><h2>👪 학부모 관찰 리포트</h2><span style="width:64px"></span></div>
+      ${notice ? `<div class="notice">${notice}</div>` : ''}
+      <div class="tabs">
+        <button class="${reportDays === 1 ? 'active' : ''}" data-days="1">오늘</button>
+        <button class="${reportDays === 7 ? 'active' : ''}" data-days="7">최근 7일</button>
+        <button class="${reportDays === 30 ? 'active' : ''}" data-days="30">최근 30일</button>
+      </div>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat"><b>${periodEvents.length}문제</b><small>학습량 (${activeDays}일)</small></div>
+        <div class="stat"><b>${periodEvents.length ? Math.round(firstTryOk / periodEvents.length * 100) + '%' : '-'}</b><small>첫 시도 정답률</small></div>
+        <div class="stat"><b>${hintCount}회</b><small>힌트 활용</small></div>
+      </div>
+      ${s.placementDone ? IDS.map(info).join('') : '<div class="card">첫 탐험(진단)을 마치면 영역별 관찰 분석이 보여요.</div>'}
+      <div class="card"><h3>최근 일별 학습 기록</h3>
+        ${days.length ? `<table class="sheet"><tr><th>날짜</th><th>푼 문제</th><th>바로 맞힘</th><th>획득 별</th></tr>${days.map(([d, r]) => `<tr><td>${d}</td><td>${r.n}</td><td>${r.correct}</td><td>⭐${r.stars}</td></tr>`).join('')}</table>` : '<p class="muted">아직 기록이 없어요.</p>'}
+      </div>
+      <div class="card stack"><h3>전체 로그 및 백업 관리</h3>
+        <p class="muted">누적 로그 ${s.events.length.toLocaleString()}건 저장됨 · 마지막 백업: ${s.lastBackupAt || '없음'}</p>
+        <button data-act="backup">💾 백업 파일 저장 (JSON)</button>
+        <button data-act="pick">📂 백업 파일 불러오기</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button class="danger" data-act="reset">모든 기록 초기화</button>
+      </div>
+    </div>`;
+  }
+
+  function render() {
+    app.innerHTML = { home: homeView, quiz: quizView, garden: gardenView, result: resultView, parent: parentView }[view]();
+    if (view === 'quiz' && memoKey !== question.question.type + question.question.seed) {
+      memoKey = question.question.type + question.question.seed; memo.clear();
+    }
+    memo.show(view === 'quiz');
+    if (view === 'home') { drawRadar(); notice = ''; }
+    if (view === 'parent' || view === 'garden') notice = '';
+  }
+
+  const acts = {
+    home() { Sound.click(); bounceSlot = -1; goHome(); },
+    sound() { Sound.toggle(); render(); },
+    font() {
+      Sound.click();
+      largeText = !largeText;
+      document.body.classList.toggle('large-text', largeText);
+      try { localStorage.setItem('mathquest-g2-large', largeText ? '1' : '0'); } catch {}
+      render();
+    },
+    xray() { Sound.click(); xray = !xray; render(); },
+    hint() { Sound.click(); hint = true; store.markHint(mode); render(); },
+    memo() { Sound.click(); memo.toggle(); render(); },
+    again() { Sound.click(); feedback = null; input = ''; hint = true; store.markHint(mode); render(); },
+    next() {
+      if (!feedback.summary) { Sound.click(); return nextQuestion(); }
+      summary = feedback.summary; feedback = null;
+      go('result');
+      Sound.fanfare();
+      confetti(22);
+      fireworks();
+    },
+    buy() {
+      Sound.click();
+      if (!confirm(`별 ${store.RULES.freezePrice}개를 얼음 방패 1개로 바꿀까요?`)) return;
+      if (store.buyFreeze().ok) { Sound.dingDongDaeng(); notice = '🛡️ 얼음 방패를 얻었어요!'; }
+      render();
+    },
+    backup() {
+      Sound.click();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([store.exportData()], { type: 'application/json' }));
+      a.download = `mathquest-g2-backup-${new Date().toLocaleDateString('sv-SE')}.json`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      render();
+    },
+    pick() { Sound.click(); document.getElementById('file').click(); },
+    reset() {
+      Sound.click();
+      if (!confirm('모든 학습 기록과 정원을 초기화할까요?') || !confirm('되돌릴 수 없어요. 정말 초기화할까요?')) return;
+      store.reset(); goHome();
+    }
+  };
+
+  app.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.act) acts[d.act]();
+    else if (d.go) { Sound.click(); go(d.go); }
+    else if (d.start) { Sound.click(); begin(d.start); }
+    else if (d.practice) { Sound.click(); begin('practice', d.practice); }
+    else if (d.key) press(d.key);
+    else if (d.v !== undefined) submit(d.v);
+    else if (d.days) { Sound.click(); reportDays = Number(d.days); render(); }
+    else if (d.shop) { Sound.click(); selectedGardenItem = d.shop; render(); }
+    else if (d.plot !== undefined) {
+      const idx = Number(d.plot);
+      if (store.state.garden[idx]) {
+        Sound.pop();
+        bounceSlot = idx;
+        render();
+        return;
+      }
+      const res = store.placeGardenItem(idx, selectedGardenItem);
+      if (res.ok) {
+        Sound.dingDongDaeng();
+        bounceSlot = idx;
+        notice = `${res.item.icon} 멋진 ${res.item.name}을(를) 정원에 심었어요!`;
+        confetti(10);
+      } else {
+        Sound.wrong();
+        notice = res.reason === 'gems' ? '💎 보석이 부족해요! 도전 문제나 연속 탐험으로 보석을 모아 보세요.' : '⭐ 별이 부족해요! 문제를 풀어서 별을 모아 보세요.';
+      }
+      render();
+    }
+  });
+  memo.onClose(() => { memo.toggle(); render(); });
+  app.addEventListener('change', async e => {
+    const f = e.target.id === 'file' && e.target.files[0];
+    if (!f) return;
+    if (!confirm('지금 기록을 백업 파일의 내용으로 바꿀까요?')) { e.target.value = ''; return; }
+    const r = store.importData(await f.text());
+    e.target.value = '';
+    notice = r.ok ? `✅ 백업을 안전하게 불러왔어요! (기록 ${r.count}건)` : r.reason || '저장하지 못했어요.';
+    render();
+  });
+  addEventListener('keydown', e => {
+    if (/^\d$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') press('del');
+    else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') press('ok');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    note(store.settle());
+    if (view === 'home') render();
+  });
+
+  if (history.state?.sub) history.replaceState(null, '');
+  note(store.opened);
+  render();
+})();
+</script>
+</body>
+</html>
