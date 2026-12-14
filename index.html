@@ -87,7 +87,16 @@ body.memo-open{padding-bottom:calc(42vh + 16px)}
 @media (prefers-reduced-motion:reduce){.confetti,.burst{display:none}.feedback .big{animation:none}}
 
 /* 정원 시스템 */
-.garden-board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:linear-gradient(180deg,#d8f5d0 0%,#b8ebac 100%);border:3px solid #5bb34c;border-radius:20px;padding:12px;margin:10px 0}
+.garden-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:linear-gradient(180deg,#d8f5d0 0%,#b8ebac 100%);border:3px solid #5bb34c;border-radius:20px;padding:12px;margin:10px 0}
+.tabs button{min-width:0}
+@media (max-width:359px){.garden-board{gap:5px;padding:7px}.garden-plot{min-height:0;min-width:0}.shop-grid{grid-template-columns:repeat(2,1fr)}h2{font-size:17px}}
+.garden-board.farm{background:linear-gradient(180deg,#f5e3c0,#e3c48f);border-color:#a97b3f}
+.garden-board.pond{background:linear-gradient(180deg,#d3efff,#a9ddf7);border-color:#3d8fc2}
+.garden-plot{flex-direction:column;line-height:1.1}
+.garden-plot small{font-size:11px;color:#1e6b40}
+.garden-plot .young{font-size:26px}
+.garden-plot .plus{font-size:16px;color:#3d9130}
+.garden-plot.focus{box-shadow:0 0 0 3px #f2a93b}
 .garden-plot{aspect-ratio:1/1;background:#ffffff99;border:2px dashed #5bb34c;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;min-height:64px;padding:0}
 .garden-plot.filled{background:#ffffffd9;border-style:solid;border-color:#3d9130}
 .garden-plot.bounce{animation:bouncePlot .45s ease}
@@ -1348,23 +1357,43 @@ const Visuals = (() => {
 /* ============================================================================
  * 4. GardenCatalog: 별(⭐)과 보석(💎)으로 꾸미는 수학정원 아이템 카탈로그
  * ============================================================================ */
+const GardenZones = [
+  { id: 'garden', name: '정원', icon: '🌻', need: 0 },
+  { id: 'farm',   name: '농장', icon: '🚜', need: 7 },
+  { id: 'pond',   name: '연못', icon: '🦆', need: 21 }
+];
+// grow: 다 자라기까지 필요한 '미션을 한 날' 수 (없으면 바로 완성). crop: 다 자라면 수확
 const GardenCatalog = [
-  { id: 'sprout',   name: '새싹',     icon: '🌱', currency: 'stars', price: 20 },
-  { id: 'tulip',    name: '튤립',     icon: '🌷', currency: 'stars', price: 30 },
-  { id: 'sunflower',name: '해바라기', icon: '🌻', currency: 'stars', price: 40 },
-  { id: 'appletree',name: '사과나무', icon: '🌳', currency: 'stars', price: 60 },
-  { id: 'puppy',    name: '강아지',   icon: '🐶', currency: 'stars', price: 80 },
-  { id: 'rabbit',   name: '토끼',     icon: '🐰', currency: 'stars', price: 80 },
-  { id: 'fountain', name: '무지개분수',icon: '⛲', currency: 'gems',  price: 2 },
-  { id: 'castle',   name: '황금성',   icon: '🏰', currency: 'gems',  price: 4 },
-  { id: 'rocket',   name: '별빛로켓', icon: '🚀', currency: 'gems',  price: 5 }
+  { id: 'sprout',    zone: 'garden', name: '클로버',   icon: '🍀', currency: 'stars', price: 40,  grow: 2 },
+  { id: 'tulip',     zone: 'garden', name: '튤립',     icon: '🌷', currency: 'stars', price: 60,  grow: 2 },
+  { id: 'sunflower', zone: 'garden', name: '해바라기', icon: '🌻', currency: 'stars', price: 80,  grow: 3 },
+  { id: 'appletree', zone: 'garden', name: '나무',     icon: '🌳', currency: 'stars', price: 150, grow: 5 },
+  { id: 'rabbit',    zone: 'garden', name: '토끼',     icon: '🐰', currency: 'stars', price: 200 },
+  { id: 'puppy',     zone: 'garden', name: '강아지',   icon: '🐶', currency: 'stars', price: 200 },
+  { id: 'fountain',  zone: 'garden', name: '분수',     icon: '⛲', currency: 'gems',  price: 5 },
+  { id: 'castle',    zone: 'garden', name: '황금성',   icon: '🏰', currency: 'gems',  price: 10 },
+  { id: 'rocket',    zone: 'garden', name: '별빛로켓', icon: '🚀', currency: 'gems',  price: 15 },
+  { id: 'carrot',    zone: 'farm',   name: '당근',     icon: '🥕', currency: 'stars', price: 50,  grow: 2, crop: true },
+  { id: 'strawberry',zone: 'farm',   name: '딸기',     icon: '🍓', currency: 'stars', price: 70,  grow: 3, crop: true },
+  { id: 'corn',      zone: 'farm',   name: '옥수수',   icon: '🌽', currency: 'stars', price: 90,  grow: 3, crop: true },
+  { id: 'pumpkin',   zone: 'farm',   name: '호박',     icon: '🎃', currency: 'stars', price: 120, grow: 4, crop: true },
+  { id: 'chick',     zone: 'farm',   name: '병아리',   icon: '🐤', currency: 'stars', price: 150 },
+  { id: 'pig',       zone: 'farm',   name: '돼지',     icon: '🐷', currency: 'stars', price: 250 },
+  { id: 'cow',       zone: 'farm',   name: '젖소',     icon: '🐮', currency: 'stars', price: 300 },
+  { id: 'waterlily', zone: 'pond',   name: '연꽃',     icon: '🌸', currency: 'stars', price: 100, grow: 3 },
+  { id: 'fish',      zone: 'pond',   name: '물고기',   icon: '🐠', currency: 'stars', price: 150 },
+  { id: 'frog',      zone: 'pond',   name: '개구리',   icon: '🐸', currency: 'stars', price: 150 },
+  { id: 'duck',      zone: 'pond',   name: '오리',     icon: '🦆', currency: 'stars', price: 200 },
+  { id: 'turtle',    zone: 'pond',   name: '거북이',   icon: '🐢', currency: 'stars', price: 250 },
+  { id: 'swan',      zone: 'pond',   name: '백조',     icon: '🦢', currency: 'stars', price: 400 }
 ];
 
 /* ============================================================================
  * 5. Store: 전체 이벤트 로그(최대 15,000건), 보석/정원 상태, 안전 백업/복원
  * ============================================================================ */
 const createStore = ({ engine, storage, now = () => new Date() }) => {
-  const KEY = 'mathquest-g2', VERSION = 2;
+  // APP: 백업 파일 식별자이자 예전 저장 위치. KEY: 새 저장 위치 (구버전 화면이 덮어쓰지 못하게 분리)
+  const APP = 'mathquest-g2', KEY = 'math-garden-g2', UNDO = KEY + '-before-import', VERSION = 2;
   const AREA_IDS = Object.keys(engine.AREAS);
   const RULES = {
     stars: 10, retryStars: 5, freezePrice: 300, freezeMax: 2, freezeEvery: 7,
@@ -1384,8 +1413,9 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     scores: Object.fromEntries(AREA_IDS.map(a => [a, 50])),
     base: Object.fromEntries(AREA_IDS.map(a => [a, 50])),
     history: Object.fromEntries(AREA_IDS.map(a => [a, []])),
-    stars: 30, gems: 1, freezes: 1,
-    garden: Array(12).fill(null),
+    stars: 50, gems: 1, freezes: 1,
+    plots: Object.fromEntries(GardenZones.map(z => [z.id, Array(12).fill(null)])),
+    shed: [], harvest: {}, growthDays: 0,
     streak: { current: 0, best: 0, lastDate: null },
     badges: [], reviewQueue: [], events: [], daily: {}, monthly: {},
     sessions: {}, lastMissionDate: null, lastBackupAt: null
@@ -1399,7 +1429,8 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
   const item = i => ({ type: i.type, level: num(i.level, 1, 3, 1), seed: i.seed >>> 0 });
   const tally = v => ({ n: num(v.n, 0, 1e7, 0), correct: num(v.correct, 0, 1e7, 0), stars: num(v.stars, 0, 1e9, 0) });
   const rows = (v, pattern) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => pattern.test(k)).map(([k, r]) => [k, tally(obj(r))]));
-  const validGardenIds = new Set(GardenCatalog.map(g => g.id));
+  const catalog = Object.fromEntries(GardenCatalog.map(g => [g.id, g]));
+  const has = id => typeof id === 'string' && Object.hasOwn(catalog, id);
 
   function normalize(raw) {
     const s = fresh(), r = obj(raw);
@@ -1413,8 +1444,6 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     s.stars = num(r.stars, 0, 1e9, 30);
     s.gems = num(r.gems, 0, 1e6, 1);
     s.freezes = num(r.freezes, 0, RULES.freezeMax, 1);
-    const gArr = list(r.garden);
-    s.garden = Array.from({ length: 12 }, (_, idx) => (validGardenIds.has(gArr[idx]) ? gArr[idx] : null));
     const st = obj(r.streak);
     s.streak = { current: num(st.current, 0, 1e5, 0), best: num(st.best, 0, 1e5, 0), lastDate: date(st.lastDate) };
     s.badges = list(r.badges).filter(b => RULES.badges.includes(b));
@@ -1436,6 +1465,27 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     s.monthly = rows(r.monthly, /^\d{4}-\d{2}$/);
     s.lastMissionDate = date(r.lastMissionDate);
     s.lastBackupAt = date(r.lastBackupAt);
+
+    // 정원: 예전 저장본(garden 배열)은 다 자란 상태로 옮깁니다.
+    if (r.plots) {
+      s.growthDays = num(r.growthDays, 0, 1e5, 0);
+      for (const z of GardenZones) {
+        s.plots[z.id] = Array.from({ length: 12 }, (_, i) => {
+          const p = obj(list(obj(r.plots)[z.id])[i]);
+          return has(p.id) && catalog[p.id].zone === z.id ? { id: p.id, at: num(p.at, -100, 1e5, 0) } : null;
+        });
+      }
+      s.shed = list(r.shed).filter(x => x && has(x.id)).map(x => ({ id: x.id, age: num(x.age, 0, 100, 0) })).slice(0, 100);
+      for (const [id, n] of Object.entries(obj(r.harvest))) if (has(id)) s.harvest[id] = num(n, 0, 1e6, 0);
+    } else {
+      const perDay = {};
+      for (const e of s.events) if (e.mode === 'daily') perDay[e.date] = (perDay[e.date] || 0) + 1;
+      s.growthDays = Math.max(Object.values(perDay).filter(n => n >= 10).length, s.streak.best);
+      s.plots.garden = Array.from({ length: 12 }, (_, i) => {
+        const id = list(r.garden)[i];
+        return has(id) ? { id, at: s.growthDays - (catalog[id].grow || 0) } : null;
+      });
+    }
     for (const mode of ['placement', 'daily', 'practice']) {
       const x = obj(obj(r.sessions)[mode]);
       const items = list(x.items);
@@ -1454,7 +1504,7 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
   let persistent = true, state;
   function load() {
     let text = null;
-    try { text = storage.getItem(KEY); } catch { persistent = false; }
+    try { text = storage.getItem(KEY) || storage.getItem(APP); } catch { persistent = false; }
     if (!text) return fresh();
     try { return normalize(JSON.parse(text)); }
     catch { try { storage.setItem(KEY + '-broken', text); } catch {} return fresh(); }
@@ -1521,20 +1571,56 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     return { ok: true };
   }
 
-  function placeGardenItem(slotIdx, itemId) {
-    if (slotIdx < 0 || slotIdx >= 12) return { ok: false, reason: 'invalid' };
-    const item = GardenCatalog.find(g => g.id === itemId);
-    if (!item) return { ok: false, reason: 'not-found' };
-    if (item.currency === 'stars') {
-      if (state.stars < item.price) return { ok: false, reason: 'stars' };
-      state.stars -= item.price;
-    } else {
-      if (state.gems < item.price) return { ok: false, reason: 'gems' };
-      state.gems -= item.price;
-    }
-    state.garden[slotIdx] = item.id;
+  /* ---------- 정원·농장·연못 ---------- */
+  const unlocked = zone => state.growthDays >= GardenZones.find(z => z.id === zone).need;
+  const ageOf = p => Math.max(0, state.growthDays - p.at);
+  // stage 0 씨앗, 1 자라는 중, 2 완성
+  function look(p) {
+    const item = catalog[p.id], age = ageOf(p);
+    if (!item.grow || age >= item.grow) return { item, stage: 2, icon: item.icon, left: 0 };
+    return { item, stage: age ? 1 : 0, icon: age ? '🌿' : '🌱', left: item.grow - age };
+  }
+  const plot = (zone, i) => (Object.hasOwn(state.plots, zone) && unlocked(zone) && i >= 0 && i < 12 ? state.plots[zone][i] : undefined);
+
+  function buyItem(zone, i, id) {
+    if (plot(zone, i) !== null || !has(id) || catalog[id].zone !== zone) return { ok: false, reason: 'invalid' };
+    const item = catalog[id];
+    if (state[item.currency] < item.price) return { ok: false, reason: item.currency };
+    state[item.currency] -= item.price;
+    state.plots[zone][i] = { id, at: state.growthDays };
     save();
     return { ok: true, item };
+  }
+  function moveItem(zone, from, to) {
+    if (!plot(zone, from) || plot(zone, to) === undefined) return { ok: false };
+    const row = state.plots[zone];
+    [row[from], row[to]] = [row[to], row[from]];
+    save();
+    return { ok: true };
+  }
+  function shelve(zone, i) {
+    const p = plot(zone, i);
+    if (!p) return { ok: false };
+    state.shed.push({ id: p.id, age: Math.min(100, ageOf(p)) });
+    state.plots[zone][i] = null;
+    save();
+    return { ok: true };
+  }
+  function unshelve(zone, i, n) {
+    const x = state.shed[n];
+    if (plot(zone, i) !== null || !x || catalog[x.id].zone !== zone) return { ok: false };
+    state.plots[zone][i] = { id: x.id, at: state.growthDays - x.age };
+    state.shed.splice(n, 1);
+    save();
+    return { ok: true, item: catalog[x.id] };
+  }
+  function harvestItem(zone, i) {
+    const p = plot(zone, i);
+    if (!p || !catalog[p.id].crop || look(p).stage < 2) return { ok: false };
+    state.harvest[p.id] = (state.harvest[p.id] || 0) + 1;
+    state.plots[zone][i] = null;
+    save();
+    return { ok: true, item: catalog[p.id] };
   }
 
   const shuffle = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
@@ -1621,7 +1707,7 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
 
     const correct = first && check.correct;
     const stars = check.correct ? (first ? RULES.stars : RULES.retryStars) : 0;
-    const gems = (check.correct && first && it.level === 3 && mode !== 'placement') ? 1 : 0;
+    const gems = 0;   // 보석은 하루 첫 미션 완료와 연속 학습으로만 받습니다.
     const t = today();
     state.stars += stars;
     state.gems += gems;
@@ -1647,7 +1733,7 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
       const a = byArea[r.area] || (byArea[r.area] = { correct: 0, total: 0 });
       a.total += 1; a.correct += r.correct ? 1 : 0;
     }
-    let streak = null;
+    let streak = null, grew = false, newZone = null;
     if (s.mode === 'placement') {
       for (const a of AREA_IDS) {
         state.scores[a] = state.base[a] = RULES.placementScores[byArea[a]?.correct ?? 0];
@@ -1657,49 +1743,81 @@ const createStore = ({ engine, storage, now = () => new Date() }) => {
     }
     if (s.mode === 'daily') {
       streak = extendStreak();
+      grew = !state.lastMissionDate || dayNo(today()) > dayNo(state.lastMissionDate);
+      if (grew) {
+        state.growthDays += 1;
+        state.gems += 1;
+        newZone = GardenZones.find(z => z.need === state.growthDays) || null;
+      }
       state.lastMissionDate = today();
       state.stars += 20;
     }
     delete state.sessions[s.mode];
     return {
-      mode: s.mode, byArea, streak,
+      mode: s.mode, byArea, streak, grew, newZone,
       stars: s.results.reduce((n, r) => n + r.stars, 0) + (s.mode === 'daily' ? 20 : 0),
-      gems: s.results.reduce((n, r) => n + r.gems, 0) + (streak?.gemsGained || 0),
+      gems: (grew ? 1 : 0) + (streak?.gemsGained || 0),
       scores: Object.fromEntries(AREA_IDS.map(a => [a, { now: state.scores[a], delta: s.mode === 'placement' ? null : state.scores[a] - s.before[a] }]))
     };
   }
 
   function exportData() {
     state.lastBackupAt = today(); save();
-    return JSON.stringify({ app: KEY, appName: '수학정원 G2', appVersion: '2.1', exportedAt: new Date().toISOString(), ...state });
+    return JSON.stringify({ app: APP, appName: '수학정원 G2', appVersion: '2.2', exportedAt: new Date().toISOString(), ...state });
+  }
+  // 백업 파일에 꼭 있어야 하는 항목. 하나라도 없으면 지금 기록을 그대로 둡니다.
+  function missingFields(raw) {
+    const version = raw.schemaVersion ?? raw.version;
+    const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+    const missing = [];
+    if (!isObj(raw.scores) || !AREA_IDS.every(a => Number.isFinite(raw.scores[a]))) missing.push('영역 점수');
+    if (!Number.isFinite(raw.stars)) missing.push('별');
+    if (!isObj(raw.streak) || !Number.isFinite(raw.streak.current)) missing.push('연속 학습');
+    if (!Array.isArray(raw.events) && !(version === 1 && Array.isArray(raw.recent))) missing.push('학습 기록');
+    if (!isObj(raw.daily)) missing.push('날짜별 기록');
+    return missing;
   }
   function importData(text) {
     let raw;
-    try { raw = JSON.parse(text); } catch { return { ok: false, reason: 'JSON 형식의 백업 파일이 아니에요.' }; }
-    if (!raw || raw.app !== KEY || ![1, 2].includes(raw.schemaVersion ?? raw.version)) {
-      return { ok: false, reason: '수학정원 G2 백업 파일이 아니에요.' };
+    if (text.length > 8e6) return { ok: false, reason: '파일이 너무 커요. 기존 기록은 그대로예요.' };
+    try { raw = JSON.parse(text); } catch { return { ok: false, reason: 'JSON 형식의 백업 파일이 아니에요. 기존 기록은 그대로예요.' }; }
+    if (!raw || raw.app !== APP || ![1, 2].includes(raw.schemaVersion ?? raw.version)) {
+      return { ok: false, reason: '수학정원 G2 백업 파일이 아니에요. 기존 기록은 그대로예요.' };
     }
-    const snapshot = JSON.stringify(state);
-    try {
-      const nextState = normalize(raw);
-      state = nextState;
-      if (!save()) throw new Error('저장 공간이 부족해요.');
-      return { ok: true, count: state.events.length };
-    } catch (e) {
-      state = normalize(JSON.parse(snapshot));
-      save();
-      return { ok: false, reason: '데이터 검증에 실패해 기존 기록을 안전하게 유지했어요.' };
+    const missing = missingFields(raw);
+    if (missing.length) return { ok: false, reason: `백업 파일에 ${missing.join(', ')} 항목이 없어요. 기존 기록은 그대로예요.` };
+
+    const before = state;
+    // 불러오기 전 상태를 따로 보관. 공간이 모자라면 오래된 로그를 줄여서라도 보관
+    const keep = events => { try { storage.setItem(UNDO, JSON.stringify({ ...before, events })); return true; } catch { return false; } };
+    if (!keep(before.events) && !keep(before.events.slice(-1000))) {
+      return { ok: false, reason: '지금 기록을 보관할 공간이 없어 불러오지 않았어요.' };
     }
+    state = normalize(raw);
+    if (!save()) { state = before; save(); return { ok: false, reason: '저장 공간이 부족해 기존 기록을 유지했어요.' }; }
+    return { ok: true, count: state.events.length };
   }
-  const reset = () => { state = fresh(); save(); };
+  const canUndoImport = () => { try { return !!storage.getItem(UNDO); } catch { return false; } };
+  function undoImport() {
+    try {
+      state = normalize(JSON.parse(storage.getItem(UNDO)));
+      if (!save()) return { ok: false };
+      storage.setItem(UNDO, '');
+      return { ok: true };
+    } catch { return { ok: false }; }
+  }
+  const reset = () => { state = fresh(); save(); try { storage.setItem(UNDO, ''); } catch {} };
   const needsBackup = () => Object.keys(state.daily).length > 0 && dayNo(today()) - dayNo(state.lastBackupAt || state.createdAt) >= RULES.backupDays;
 
   state = load();
+  // 예전 위치의 기록은 열자마자 새 위치로 옮겨 둡니다. (예전 기록은 지우지 않음)
+  try { if (!storage.getItem(KEY) && storage.getItem(APP)) save(); } catch {}
   const opened = settle();
 
   return {
-    RULES, opened, settle, start, current, answer, markHint, buyFreeze, placeGardenItem,
-    exportData, importData, reset, needsBackup,
+    RULES, opened, settle, start, current, answer, markHint, buyFreeze,
+    unlocked, look, buyItem, moveItem, shelve, unshelve, harvestItem,
+    exportData, importData, canUndoImport, undoImport, reset, needsBackup,
     get state() { return state; },
     get persistent() { return persistent; },
     missionDoneToday: () => state.lastMissionDate === today(),
@@ -1790,7 +1908,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
 
   let view = 'home', mode = null, area = null, question = null, input = '', feedback = null;
   let hint = false, xray = false, notice = '', summary = null;
-  let selectedGardenItem = GardenCatalog[0].id, bounceSlot = -1;
+  let zone = 'garden', pick = null, focus = null, moving = null, bounceSlot = -1;
+  const itemOf = id => GardenCatalog.find(g => g.id === id);
+  const price = it => (it.currency === 'stars' ? '⭐' : '💎') + it.price;
+  const nextZone = () => GardenZones.find(z => z.need > store.state.growthDays);
   let reportDays = 7;
   let largeText = false;
   try {
@@ -1839,7 +1960,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
   function homeView() {
     const s = store.state, done = store.missionDoneToday(), weak = lowest();
     const half = s.sessions.daily && s.sessions.daily.index + s.sessions.daily.tries > 0 && !done;
-    const gardenCount = s.garden.filter(Boolean).length;
+    const planted = Object.values(s.plots).flat().filter(Boolean);
+    const ripe = planted.filter(p => itemOf(p.id).crop && store.look(p).stage === 2).length;
+    const next = nextZone();
     return `<div class="stack">
       <div class="top">
         <h1>🌱 수학정원</h1>
@@ -1860,7 +1983,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
           <p>${s.scores[weak] >= 85 ? '🌟 모든 영역이 고르게 튼튼해요!' : `${ICON[weak]} 오늘은 <b>${A[weak]}</b> 영역을 중점적으로 가꿔 봐요.`}</p>
         </div>
         <button class="primary" data-start="daily">${done ? '✅ 오늘 학습 완료! 한 번 더 풀기' : half ? '🚀 오늘 학습 이어서 하기' : '🚀 오늘의 10문제 시작'}</button>
-        <button data-go="garden" style="background:#f0fdf4;border-color:#5bb34c;color:#166534;font-size:18px">🌻 내 정원 꾸미기 (${gardenCount}/12칸 채움)</button>
+        <button data-go="garden" style="background:#f0fdf4;border-color:#5bb34c;color:#166534;font-size:18px">🌻 내 정원 가꾸기 (${planted.length}칸)${ripe ? ` · 🧺 수확 ${ripe}` : ''}</button>
+        ${next ? `<p class="muted" style="text-align:center">${next.icon} ${next.name}까지 미션 ${next.need - s.growthDays}일 남았어요</p>` : ''}
         <h2>영역별 자유 연습</h2>
         <div class="grid2">${IDS.map(a => `<button class="area" data-practice="${a}"><i>${ICON[a]}</i>${A[a]}<small>5문제 · ${getMasteryLabel(a).label}</small></button>`).join('')}</div>
         <div class="card stack">
@@ -1902,40 +2026,83 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
 
   /* ---------- 2. 내 정원 꾸미기 화면 ---------- */
   function gardenView() {
-    const s = store.state;
-    const catMap = Object.fromEntries(GardenCatalog.map(g => [g.id, g]));
-    const curItem = catMap[selectedGardenItem] || GardenCatalog[0];
+    const s = store.state, zones = GardenZones;
+    const row = s.plots[zone];
+    const items = GardenCatalog.filter(g => g.zone === zone);
+    const shed = s.shed.map((x, n) => ({ ...x, n, item: itemOf(x.id) })).filter(x => x.item.zone === zone);
+    const basket = Object.entries(s.harvest).filter(([, n]) => n > 0);
+    const f = focus !== null && row[focus] ? store.look(row[focus]) : null;
+    const picked = pick?.kind === 'shed' ? itemOf(s.shed[pick.n]?.id) : pick ? itemOf(pick.id) : null;
+    const guide = moving !== null ? '옮길 칸을 눌러 주세요.'
+      : picked ? `빈 칸을 누르면 <b>${picked.icon} ${picked.name}</b>${pick.kind === 'shed' ? '을(를) 다시 놓아요' : ` 심어요 (${price(picked)})`}.`
+      : '아래에서 고른 뒤 빈 칸을 눌러요. 놓은 것을 누르면 옮길 수 있어요.';
     return `<div class="stack">
       <div class="top">
         <button data-act="home">🏠 홈</button>
-        <h2>🌻 나의 수학정원</h2>
+        <h2>나의 수학정원</h2>
         <div class="top-group"><span class="tag">⭐${s.stars}</span><span class="tag">💎${s.gems}</span></div>
       </div>
+      <div class="tabs">${zones.map(z => `<button class="${zone === z.id ? 'active' : ''}" data-zone="${z.id}" ${store.unlocked(z.id) ? '' : 'disabled'}>
+        ${store.unlocked(z.id) ? `${z.icon} ${z.name}` : `🔒 ${z.name} (${z.need - s.growthDays}일)`}</button>`).join('')}</div>
       ${notice ? `<div class="notice">${notice}</div>` : ''}
       <div class="card">
-        <p class="muted">아래 상점에서 꾸밀 것을 고른 뒤, 빈 잔디밭을 터치해 심어 보세요!<br>(이미 심은 칸을 누르면 흔들리며 인사해요)</p>
-        <div class="garden-board">
-          ${s.garden.map((id, idx) => {
-            const it = id ? catMap[id] : null;
-            return `<button type="button" class="garden-plot ${it ? 'filled' : ''} ${bounceSlot === idx ? 'bounce' : ''}" data-plot="${idx}" aria-label="${it ? it.name : '빈 잔디밭'}">
-              ${it ? it.icon : '<span style="font-size:16px;color:#5bb34c">+</span>'}
+        <p class="muted">${guide}</p>
+        <div class="garden-board ${zone}">
+          ${row.map((p, i) => {
+            const v = p ? store.look(p) : null;
+            return `<button type="button" class="garden-plot ${p ? 'filled' : ''} ${focus === i ? 'focus' : ''} ${bounceSlot === i ? 'bounce' : ''}" data-plot="${i}"
+              aria-label="${v ? `${v.item.name}${v.left ? `, ${v.left}일 더` : ''}` : '빈 칸'}">
+              ${v ? `<span class="${v.left ? 'young' : ''}">${v.icon}</span>${v.left ? `<small>${v.left}일</small>` : v.item.crop ? '<small>수확!</small>' : ''}` : '<span class="plus">+</span>'}
             </button>`;
           }).join('')}
         </div>
-        <p class="muted">선택됨: <b>${curItem.icon} ${curItem.name}</b> (${curItem.currency === 'stars' ? '⭐' + curItem.price : '💎' + curItem.price})</p>
+        <p class="muted">🌱 미션을 한 날이 하루 쌓일 때마다 식물이 자라요. (지금까지 ${s.growthDays}일)</p>
       </div>
-      <h3>정원 상점</h3>
+      ${f ? `<div class="card stack">
+        <p><b>${f.item.icon} ${f.item.name}</b> · ${f.left ? `${f.left}일 더 미션을 하면 다 자라요` : f.item.crop ? '다 자랐어요! 수확할 수 있어요' : '잘 지내고 있어요'}</p>
+        <div class="grid2">
+          <button data-act="move">↔️ 옮기기</button>
+          <button data-act="shelve">📦 보관하기</button>
+        </div>
+        ${f.item.crop && !f.left ? '<button class="primary" data-act="harvest">🧺 수확하기</button>' : ''}
+      </div>` : ''}
+      ${shed.length ? `<h3>📦 보관함 (무료로 다시 놓기)</h3><div class="shop-grid">${shed.map(x => `<button type="button" class="shop-item ${pick?.kind === 'shed' && pick.n === x.n ? 'selected' : ''}" data-shed="${x.n}"><span>${x.item.icon}</span><b>${x.item.name}</b></button>`).join('')}</div>` : ''}
+      <h3>${zones.find(z => z.id === zone).name} 상점</h3>
       <div class="shop-grid">
-        ${GardenCatalog.map(it => {
-          const canAfford = it.currency === 'stars' ? s.stars >= it.price : s.gems >= it.price;
-          return `<button type="button" class="shop-item ${selectedGardenItem === it.id ? 'selected' : ''}" data-shop="${it.id}">
-            <span>${it.icon}</span>
-            <b>${it.name}</b>
-            <small style="color:${canAfford ? '#1e6b40' : '#c2451f'}">${it.currency === 'stars' ? '⭐ ' + it.price : '💎 ' + it.price}</small>
-          </button>`;
-        }).join('')}
+        ${items.map(it => `<button type="button" class="shop-item ${pick?.kind === 'shop' && pick.id === it.id ? 'selected' : ''}" data-shop="${it.id}">
+            <span>${it.icon}</span><b>${it.name}</b>
+            <small style="color:${s[it.currency] >= it.price ? '#1e6b40' : '#c2451f'}">${price(it)}${it.grow ? ` · ${it.grow}일` : ''}</small>
+          </button>`).join('')}
       </div>
+      ${basket.length ? `<div class="card"><h3>🧺 수확 바구니</h3><p style="font-size:22px">${basket.map(([id, n]) => `${itemOf(id).icon} ${n}`).join('　')}</p></div>` : ''}
     </div>`;
+  }
+
+  function tapPlot(i) {
+    const p = store.state.plots[zone][i];
+    if (moving !== null) {
+      store.moveItem(zone, moving, i);
+      Sound.pop(); moving = null; focus = null; bounceSlot = i;
+    } else if (p) {
+      Sound.pop(); focus = focus === i ? null : i; pick = null; bounceSlot = i;
+    } else if (pick?.kind === 'shed') {
+      const r = store.unshelve(zone, i, pick.n);
+      if (r.ok) { Sound.pop(); pick = null; bounceSlot = i; }
+    } else if (pick) {
+      const it = itemOf(pick.id);
+      if (store.state[it.currency] < it.price) {
+        Sound.wrong();
+        notice = it.currency === 'gems' ? '💎 보석이 부족해요. 하루 첫 미션을 마치면 하나씩 받아요.' : '⭐ 별이 부족해요. 문제를 풀어 별을 모아 보세요.';
+      } else {
+        if (!confirm(`${price(it)}을 내고 ${it.icon} ${it.name}을(를) 놓을까요?`)) return;
+        store.buyItem(zone, i, it.id);
+        Sound.dingDongDaeng(); confetti(10); bounceSlot = i;
+        notice = it.grow ? `${it.icon} 씨앗을 심었어요! 미션을 ${it.grow}일 하면 다 자라요.` : `${it.icon} ${it.name} 친구가 왔어요!`;
+      }
+    } else {
+      notice = '아래 상점에서 먼저 골라 주세요.';
+    }
+    render();
   }
 
   /* ---------- 3. 문제 풀이 화면 ---------- */
@@ -1954,7 +2121,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
       </div>
       <div class="progress"><div style="width:${solved / c.total * 100}%"></div></div>
       <div class="card">
-        <span class="tag">${ICON[q.area]} ${A[q.area]} · ${E.TYPES[q.type].name}${c.review ? ' · 🔁 복습' : ''}${q.level === 3 && mode !== 'placement' ? ' · 💎 도전' : ''}</span>
+        <span class="tag">${ICON[q.area]} ${A[q.area]} · ${E.TYPES[q.type].name}${c.review ? ' · 🔁 복습' : ''}${q.level === 3 && mode !== 'placement' ? ' · 🔥 도전' : ''}</span>
         <div class="vis">${Visuals.render(q.visual, { xray })}</div>
         <p class="prompt">${hl(q.prompt)}</p>
         ${q.target ? `<div class="target-box">🎯 구하는 것: ${q.target}</div>` : ''}
@@ -2062,6 +2229,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
       <div class="card stack">
         <h1>${s.mode === 'placement' ? '🗺️ 나의 수학 지도 완성!' : s.mode === 'daily' ? '🏆 오늘의 10문제 완료!' : '💪 자유 연습 완료!'}</h1>
         <h2>⭐ ${s.stars}개${s.gems ? ` · 💎 ${s.gems}개` : ''}를 모았어요!</h2>
+        ${s.grew ? '<p>🌱 정원의 식물이 하루만큼 자랐어요!</p>' : ''}
+        ${s.newZone ? `<p class="prompt">${s.newZone.icon} 새로운 ${s.newZone.name}이 열렸어요!</p>` : ''}
         ${k?.extended ? `<p class="prompt">🔥 ${store.state.streak.current}일 연속 학습 성공!</p>` : ''}
         ${k?.freezeGained ? '<p>🛡️ 7일 연속 보상으로 얼음 방패를 받았어요!</p>' : ''}
         ${k?.newBadges.length ? `<p>🏅 ${k.newBadges.join(', ')}일 뱃지를 열었어요!</p>` : ''}
@@ -2072,7 +2241,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
           return `<tr><th class="left">${ICON[a]} ${A[a]}</th><td>${b ? Math.round(b.correct / b.total * 100) + '% (' + b.correct + '/' + b.total + ')' : '-'}</td>
             <td><span class="badge-pill ${m.cls}">${m.label}</span> ${v.delta ? `<span class="${v.delta > 0 ? 'up' : 'down'}">${v.delta > 0 ? '+' + v.delta : v.delta}</span>` : ''}</td></tr>`;
         }).join('')}</table></div>
-      <button class="primary" data-go="garden">🌻 모은 별로 정원 꾸미러 가기</button>
+      <button class="primary" data-go="garden">🌻 정원 보러 가기</button>
       <button data-act="home">수학정원 홈으로</button>
     </div>`;
   }
@@ -2090,7 +2259,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
   function parentView() {
     const s = store.state;
     const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - reportDays);
+    cutoff.setDate(cutoff.getDate() - (reportDays - 1));   // '오늘'은 오늘 하루만
     const cutoffStr = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
 
     const periodEvents = s.events.filter(e => e.date >= cutoffStr && e.mode !== 'placement');
@@ -2138,6 +2307,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
         <p class="muted">누적 로그 ${s.events.length.toLocaleString()}건 저장됨 · 마지막 백업: ${s.lastBackupAt || '없음'}</p>
         <button data-act="backup">💾 백업 파일 저장 (JSON)</button>
         <button data-act="pick">📂 백업 파일 불러오기</button>
+        ${store.canUndoImport() ? '<button data-act="undoImport">↩️ 불러오기 전으로 되돌리기</button>' : ''}
         <input type="file" id="file" accept=".json,application/json" hidden>
         <button class="danger" data-act="reset">모든 기록 초기화</button>
       </div>
@@ -2155,7 +2325,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
   }
 
   const acts = {
-    home() { Sound.click(); bounceSlot = -1; goHome(); },
+    home() { Sound.click(); bounceSlot = -1; pick = focus = moving = null; goHome(); },
+    move() { Sound.click(); moving = focus; render(); },
+    shelve() { Sound.click(); store.shelve(zone, focus); focus = null; notice = '📦 보관함에 넣었어요.'; render(); },
+    harvest() {
+      const r = store.harvestItem(zone, focus);
+      if (r.ok) { Sound.dingDongDaeng(); confetti(12); focus = null; notice = `🧺 ${r.item.icon} ${r.item.name} 수확 성공!`; }
+      render();
+    },
+    undoImport() {
+      if (!confirm('백업을 불러오기 전 기록으로 되돌릴까요?')) return;
+      notice = store.undoImport().ok ? '↩️ 되돌렸어요.' : '되돌리지 못했어요.';
+      render();
+    },
     sound() { Sound.toggle(); render(); },
     font() {
       Sound.click();
@@ -2210,27 +2392,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Visuals.css}</style>`);
     else if (d.key) press(d.key);
     else if (d.v !== undefined) submit(d.v);
     else if (d.days) { Sound.click(); reportDays = Number(d.days); render(); }
-    else if (d.shop) { Sound.click(); selectedGardenItem = d.shop; render(); }
-    else if (d.plot !== undefined) {
-      const idx = Number(d.plot);
-      if (store.state.garden[idx]) {
-        Sound.pop();
-        bounceSlot = idx;
-        render();
-        return;
-      }
-      const res = store.placeGardenItem(idx, selectedGardenItem);
-      if (res.ok) {
-        Sound.dingDongDaeng();
-        bounceSlot = idx;
-        notice = `${res.item.icon} 멋진 ${res.item.name}을(를) 정원에 심었어요!`;
-        confetti(10);
-      } else {
-        Sound.wrong();
-        notice = res.reason === 'gems' ? '💎 보석이 부족해요! 도전 문제나 연속 학습으로 보석을 모아 보세요.' : '⭐ 별이 부족해요! 문제를 풀어서 별을 모아 보세요.';
-      }
-      render();
-    }
+    else if (d.shop) { Sound.click(); pick = { kind: 'shop', id: d.shop }; focus = moving = null; render(); }
+    else if (d.shed !== undefined) { Sound.click(); pick = { kind: 'shed', n: Number(d.shed) }; focus = moving = null; render(); }
+    else if (d.zone) { Sound.click(); zone = d.zone; pick = focus = moving = null; bounceSlot = -1; render(); }
+    else if (d.plot !== undefined) tapPlot(Number(d.plot));
   });
   memo.onClose(() => { memo.toggle(); render(); });
   app.addEventListener('change', async e => {
